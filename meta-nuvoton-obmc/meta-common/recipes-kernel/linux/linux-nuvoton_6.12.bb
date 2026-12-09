@@ -1,7 +1,7 @@
 KSRC = "git://github.com/Nuvoton-Israel/linux;protocol=https;branch=${KBRANCH}"
 KBRANCH = "NPCM-6.12-OpenBMC"
 LINUX_VERSION = "6.12.63"
-SRCREV = "92ff4bc6797fbca642ba8eef873caeb3f491235f"
+SRCREV = "971d74e4ce103876317fef0dc9b0602804cfc6ff"
 
 require ../../../../meta-nuvoton/recipes-kernel/linux/linux-nuvoton.inc
 
