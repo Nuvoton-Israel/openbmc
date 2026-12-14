@@ -11,6 +11,11 @@ array set EXP {
 	0000 0x4 0001 0x5 0010 0x4 0011 0x0 0100 0x1 0101 0x0 0110 0xD 0111 0x2
 	1000 0x1 1001 0x0 1010 0x6 1011 0x0 1100 0x0 1101 0x0 1110 0x0 1111 0x0
 }
+# OTP 0x14B0 bit0 DEBUG_DIS = 1 forces DI (bit2) to 0 (RD v3 4.8): -c "set DEBUG_DIS 1"
+if {[info exists DEBUG_DIS] && $DEBUG_DIS} {
+	foreach j [array names EXP] { set EXP($j) [expr {$EXP($j) & ~0x4}] }
+	echo "DEBUG_DIS = 1: expected DI (bit2) = 0"
+}
 
 if {![info exists JEN] || ![info exists EXP($JEN)]} {
 	echo "ERROR: give the strap, e.g. -c \"set JEN 0111\""
@@ -24,7 +29,7 @@ proc dmi_rd {addr} {
 	return $v
 }
 
-echo "==== JEN $JEN, expected CPTRA_WRAP_IN_STS\[3:0\] = $EXP($JEN) ===="
+echo [format "==== JEN %s, expected CPTRA_WRAP_IN_STS\[3:0\] = 0x%x ====" $JEN $EXP($JEN)]
 
 # 1. MCI BP release (MCU TAP uncore DMI)
 if {[has_target mcu]} {
@@ -48,13 +53,24 @@ if {[has_target mcu]} {
 # 2. CLP BP release (CLP TAP uncore DMI), only for straps with CLP BP
 #    (CPTRA_BOOTFSM_GO also reads 0 when there is no CLP BP)
 if {[has_target clp] && ($EXP($JEN) & 0x1)} {
+	# CLP soc_ifc is held in reset while MCI waits at BOOT_WAIT_CPTRA_GO
+	# (HW_FLOW_STATUS = 6): CLP TAP writes are dropped and read 0. Release
+	# Caliptra reset first with MCI CPTRA_BOOT_GO (MCU DMI 0x75).
+	if {[has_target mcu]} {
+		targets mcu
+		if {([dmi_rd 0x5F] & 0xF) == 6} {
+			echo "MCI at BOOT_WAIT_CPTRA_GO -> write CPTRA_BOOT_GO (MCU DMI 0x75) = 1"
+			riscv dmi_write 0x75 0x1
+			sleep 100
+			echo [format "MCU HW_FLOW_STATUS after = 0x%08x" [dmi_rd 0x5F]]
+		}
+	}
 	targets clp
 	set go [dmi_rd 0x61]
 	echo [format "CLP CPTRA_BOOTFSM_GO (DMI 0x61) = 0x%08x" $go]
 	if {$go == 0} {
 		echo "Stopped at CLP BP -> write CPTRA_BOOTFSM_GO = 1"
 		riscv dmi_write 0x61 0x1
-		sleep 500
 		echo [format "CLP CPTRA_BOOTFSM_GO after = 0x%08x" [dmi_rd 0x61]]
 	}
 }

@@ -45,6 +45,7 @@ NPCM500_JEN_CFGS = " \
     1010_jtag1_clp_mcu_lcc.cfg \
     1010_jtag2_m7.cfg \
     ctrl_out_check.tcl \
+    fc_dai_read.tcl \
     lcc_common.tcl \
     lcc_vol_unlock.tcl \
 "
