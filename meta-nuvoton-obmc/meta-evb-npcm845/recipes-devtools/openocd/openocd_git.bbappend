@@ -48,6 +48,8 @@ NPCM500_JEN_CFGS = " \
     fc_dai_read.tcl \
     lcc_common.tcl \
     lcc_vol_unlock.tcl \
+    lcc_trans.tcl \
+    lc_env.sh \
 "
 SRC_URI:append = " ${@' '.join('file://' + f for f in d.getVar('NPCM500_JEN_CFGS').split())}"
 
