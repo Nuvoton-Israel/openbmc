@@ -7,6 +7,6 @@ LIC_FILES_CHKSUM = "file://Licenses/README;md5=2ca5f2c35c8cc335f0a19756634782f1"
 
 UBRANCH = "npcm-v2025.07"
 SRC_URI = "git://github.com/Nuvoton-Israel/u-boot.git;branch=${UBRANCH};protocol=https"
-SRCREV = "9d97924c5533e6911f399691dd08213009549361"
+SRCREV = "10f043939d477cf3f63a9b72bb609e9e85b76692"
 
 PV = "v2025.07+git${SRCPV}"
