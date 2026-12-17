@@ -1,7 +1,7 @@
 KSRC = "git://github.com/Nuvoton-Israel/linux;protocol=https;branch=${KBRANCH}"
 KBRANCH = "NPCM-5.10-OpenBMC"
 LINUX_VERSION = "5.10.222"
-SRCREV = "731d3f2436c3bf520708f03b22fa2e8f1bc2b47e"
+SRCREV = "a335f42646d8ac48bc900d8f6f089a27d5572a36"
 
 SRC_URI:append:nuvoton = " file://enable_emmc_510.cfg"
 SRC_URI:append:nuvoton = " file://disalbe_stackprotector.cfg"
