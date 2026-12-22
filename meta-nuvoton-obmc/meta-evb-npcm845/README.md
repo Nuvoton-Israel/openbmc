@@ -1683,6 +1683,12 @@ edge; the power-control lines show `[used]` by `power-control`.
 **Debug:**
 - No `gpiochip8` → node not enabled or probe failed (`dmesg | grep sgpio`).
 - LED or loopback does not change → the CPLD is not programmed with the SIOX image.
+- SGPIO outputs (for example host power signals) drop when the BMC resets → the SIOX modules are reset with it.
+  The reset controller's WD0RCR/WD1RCR/WD2RCR, SWRSTC1–3, CORSTC and TIPRSTC registers (0xf0801038–0xf080105c)
+  select which modules each reset type resets; bits 24–25 are SIOX1/SIOX2 according to the OKS DTS
+  (`meta-oks-npcm845/recipes-kernel/linux/linux-nuvoton/nuvoton-npcm845-intel-oks.dts`; check the datasheet).
+  Offsets from 0xf0801000: WD0RCR 0x38, WD1RCR 0x3c, WD2RCR 0x40, SWRSTC1 0x44, SWRSTC2 0x48, SWRSTC3 0x4c,
+  TIPRSTC 0x50, CORSTC 0x5c; read one with `devmem 0xf0801038 32`, and clear the bits from U-Boot.
 
 #### SIOX: detailed tests
 
@@ -2110,6 +2116,33 @@ devices, I2C devices and I3C hubs are added as DTS children.
    ```
    Device children use `reg = <static-address  PID-high  PID-low>`; see the [detailed tests](#i3c-detailed-tests)
    for an SPD5118 and an I3C hub.
+
+   **SCL timing (optional).** By default the driver derives push-pull timing from `i3c-scl-hz` (50% duty cycle)
+   and uses 1 MHz open-drain timing. To set the high and low periods yourself (`drivers/i3c/master/svc-i3c-master.c`):
+
+   | Property | Phase | Used when |
+   |---|---|---|
+   | `i3c-pp-scl-hi-period-ns`, `i3c-pp-scl-lo-period-ns` | Push-pull (I3C SDR) | high ≥ 40 ns and low ≥ high; otherwise `i3c-scl-hz` is used |
+   | `i3c-od-scl-hi-period-ns`, `i3c-od-scl-lo-period-ns` | Open-drain (address phase, DAA) | high ≥ the push-pull high period and low ≥ 200 ns; otherwise 1 MHz |
+
+   ```dts
+   &i3c3 {
+           status = "okay";
+           i2c-scl-hz = <400000>;
+           i3c-scl-hz = <4000000>;
+           i3c-pp-scl-hi-period-ns = <100>;
+           i3c-pp-scl-lo-period-ns = <150>;
+           i3c-od-scl-hi-period-ns = <300>;
+           i3c-od-scl-lo-period-ns = <1000>;
+   };
+   ```
+   - The periods are rounded up to multiples of the I3C clock period, with at most 16 clocks for the push-pull high
+     period; the driver prints nothing about them. Check the resulting SCL on a scope.
+   - **I3C clock:** the timing is built from the I3C clock. The OKS layer moves it to the 25 MHz reference clock in
+     U-Boot (`meta-oks-npcm845/recipes-bsp/u-boot/u-boot-nuvoton/0010-reduce-i3c-mclk-freq-to-25MHz.patch`: CLKSEL
+     I3C source, CLKDIV4 bits 15:12 = 0), which gives coarser but longer periods.
+   - **Static device properties:** besides `reg` and `assigned-address`, a child can give `dcr` and `bcr`. They are
+     read as 8-bit values: `dcr = /bits/ 8 <0xc2>;` (I3C hub).
 2. **Kernel config:**
    ```
    CONFIG_I3C=y
@@ -2441,6 +2474,13 @@ To set SPMOD at every Linux boot instead of by hand in U-Boot, add an `mmio-mux`
      mode 7 (host SP1 to SI1). The driver writes only the masked bits, so the other `SPSWC` bits keep their value.
    - Set strap 5 to match the mode, as in the table above.
    - ⚠️ The kernel value overrides whatever U-Boot wrote, from the moment the mux driver probes.
+   - The `mmio-mux` node must be a child of a `syscon` node such as `&gcr`.
+   - The same method sets other GCR fields at boot; one `&gcr` child per field, for example:
+
+     | Field | `mux-reg-masks` | `idle-states` | Used for |
+     |---|---|---|---|
+     | `SPSWC` SPMOD | `<0x38 0x07>` | SPMOD value 0–7 | Host serial routing (this section) |
+     | `INTCR3` bits 15:14 | `<0x9c 0xc000>` | `<3>` | Connect `udc8` to USB PHY3 ([1.13](#113-usb-device-udc)) |
 2. **Kernel config:**
    ```
    CONFIG_MULTIPLEXER=y
@@ -2546,6 +2586,26 @@ On the EVB, FIU0 CS0 and CS2, FIU1 CS0 and FIU3 CS0 have flashes, and FIUX (SPIX
    ```
    The boot flash layout for the EVB comes from `linux-nuvoton/0002-dts-nuvoton-evb-npcm845-support-openbmc-partition.patch`
    and `0003-dts-update-flash-layout-for-TIP-2M.patch`; copy them for your board.
+
+   **Changing the boot flash layout.** Four places must agree; a mismatch builds fine but the board does not boot,
+   or loses its U-Boot environment:
+
+   | Where | EVB (64 MB) | Example: 64 MB with a smaller `u-boot` partition (OKS layer) |
+   |---|---|---|
+   | Machine config, in KiB: `FLASH_UBOOT_ENV_OFFSET`, `FLASH_KERNEL_OFFSET`, `FLASH_ROFS_OFFSET`, `FLASH_RWFS_OFFSET` (with `:flash-65536` for `FLASH_SIZE = "65536"`) | 7936, 8192, 16384, 61440 | 3840, 4096, 12288, 61440 |
+   | Kernel DTS `fixed-partitions` (`u-boot-env`, `kernel`, `rofs`, `rwfs` start) | 0x7c0000, 0x800000, 0x1000000, 0x3c00000 | 0x3c0000, 0x400000, 0xc00000, 0x3c00000 |
+   | U-Boot config: `CONFIG_ENV_OFFSET`, `CONFIG_ENV_ADDR` (= 0x80000000 + offset), and the kernel address `uimage_flash_addr` (= 0x80000000 + kernel offset) | 0x7C0000, 0x807C0000, `80800000` (default env in `include/configs/arbel.h`) | 0x3C0000, 0x803C0000, `CONFIG_BOOTCOMMAND="run common_bootargs; setenv uimage_flash_addr 80400000; run romboot"` |
+   | `fw_env.config` of `u-boot-fw-utils` (Linux `fw_printenv`): device, offset, size, sector size | `/dev/mtd/u-boot-env 0x0000 0x40000 0x4000` (`meta-nuvoton/recipes-bsp/u-boot/files/fw_env.config`) | `/dev/mtd/u-boot-env 0x00000 0x40000 0x10000` (`fw_env-npcm845.config`) |
+
+   - The `u-boot` partition (from 0 to the `u-boot-env` start) holds the whole bootloader image `u-boot.bin.merged`
+     (TIP firmware, bootblock, BL31, OP-TEE and U-Boot): it must be at least that size.
+   - `0x80000000` is where FIU0 CS0 is memory-mapped; U-Boot runs `bootm` on the kernel image (`image-kernel`) at
+     `uimage_flash_addr`.
+   - Files of the example: `meta-oks-npcm845/conf/machine/oks-npcm845.conf`,
+     `recipes-kernel/linux/linux-nuvoton/nuvoton-npcm845-intel-oks.dts`, `recipes-bsp/u-boot/u-boot-nuvoton/scm.cfg`
+     and `recipes-bsp/u-boot/u-boot-nuvoton/fw_env-npcm845.config` (installed by `u-boot-fw-utils-nuvoton_%.bbappend`).
+   - Check after flashing: `cat /proc/mtd` matches the table, `fw_printenv` prints the U-Boot environment, and in
+     U-Boot `printenv uimage_flash_addr` shows the kernel address.
 2. **Kernel config:**
    ```
    CONFIG_SPI=y
@@ -3759,7 +3819,23 @@ gadgets. On the EVB they reach three ports:
            status = "okay";
    };
    ```
-2. **Kernel config:**
+2. **USB PHY routing for `udc8` / `udc9`.** These two UDCs share a USB PHY with a host or another controller;
+   `INTCR3` (GCR + 0x9c) selects which one drives the PHY (`udc8`: bits 15:14 = 3, `udc9`: bits 13:12 = 3). If
+   U-Boot does not already set the bits, set them at boot with an `mmio-mux` under `&gcr` (see
+   [Linux: set SPMOD with mmio-mux](#linux-set-spmod-with-mmio-mux)):
+   ```dts
+   &gcr {
+           usbphy-switch {
+                   compatible = "mmio-mux";
+                   #mux-control-cells = <1>;
+                   mux-reg-masks = <0x9c 0xc000>;   /* INTCR3[15:14] */
+                   idle-states = <3>;               /* connect udc8 to USB PHY3 */
+           };
+   };
+   ```
+   Check: `devmem 0xf080009c 32`; bits 15:14 (`udc8`) or 13:12 (`udc9`) read `11`. Without it, the UDC is listed in
+   `/sys/class/udc/` but the PC never sees the gadget.
+3. **Kernel config:**
    ```
    CONFIG_USB_GADGET=y
    CONFIG_USB_CHIPIDEA=y
@@ -3771,7 +3847,7 @@ gadgets. On the EVB they reach three ports:
    CONFIG_USB_CONFIGFS_RNDIS=y
    CONFIG_USB_CONFIGFS_F_HID=y
    ```
-3. **U-Boot config:** `CONFIG_USB_GADGET=y`, `CONFIG_CI_UDC=y`, `CONFIG_CMD_USB_MASS_STORAGE=y`.
+4. **U-Boot config:** `CONFIG_USB_GADGET=y`, `CONFIG_CI_UDC=y`, `CONFIG_CMD_USB_MASS_STORAGE=y`.
 
 <details><summary>Example: EVB DTS (<code>nuvoton-npcm845-evb.dts</code>)</summary>
 
@@ -4197,7 +4273,8 @@ the flash channel and virtual wires.
 | PLTRST_N monitor | `&espi_slave` | `CONFIG_NPCM_ESPI_SLAVE` | `drivers/soc/nuvoton/npcm-espi-slave.c` | [eSPI slave channels](#espi-slave-channels-detailed-tests) |
 | Flash channel (TAF) | `&espi_flash` + reserved memory | `CONFIG_SPI_NPCM_FLASH` | `drivers/spi/spi-npcm-flash.c` | [eSPI slave channels](#espi-slave-channels-detailed-tests) |
 | Virtual wire GPIO | `&vw_gpio` | `CONFIG_GPIO_NPCM_ESPI_VW` | `drivers/gpio/gpio-npcm-espi-vw.c` | [VWGPIO](#vwgpio-detailed-tests) |
-| MMBI | `mmbi` node (example: `linux-nuvoton/0013-dts-arm64-npcm845-evb-enable-mmbi.patch`) | `CONFIG_NPCM_ESPI_MMBI` | `drivers/soc/nuvoton/npcm-espi-mmbi.c` | — |
+| MMBI v0.7 (pre-standard) | `mmbi` node, `nuvoton,npcm845-espi-mmbi` (example: `linux-nuvoton/0013-dts-arm64-npcm845-evb-enable-mmbi.patch`) | `CONFIG_NPCM_ESPI_MMBI` | `drivers/soc/nuvoton/npcm-espi-mmbi.c` | — |
+| MMBI v1.0 (DMTF DSP0282) | `mmbi` node, `nuvoton,npcm845-espi-mmbi-v1` (see [Setup](#setup-espi--lpc) step 4) | `CONFIG_NPCM_ESPI_MMBI_V1` | `drivers/soc/nuvoton/npcm-espi-mmbi-v1.c` (layer patch) | — |
 | BT (IPMI) | `&bt1` | `CONFIG_NPCM_BT_IPMI_BMC` | `drivers/char/ipmi/bt-bmc-npcm.c` | — |
 
 - **U-Boot:** `drivers/misc/npcm_host_intf.c` (`CONFIG_NPCM_HOST=y`) sets up the host interface (eSPI or LPC) at
@@ -4240,7 +4317,46 @@ the flash channel and virtual wires.
 3. **eSPI slave channels** (PLTRST_N, flash channel, virtual wires) need `CONFIG_NPCM_ESPI=y` plus a node per
    channel. The steps are in [eSPI slave channels](#espi-slave-channels-detailed-tests) and
    [VWGPIO](#vwgpio-detailed-tests).
-4. **U-Boot config:** `CONFIG_NPCM_HOST=y`.
+4. **MMBI over eSPI.** MMBI v0.7 and v1.0 are not wire compatible (descriptor, pointer and packet header formats
+   changed), so use the driver that matches the host BIOS. v1.0 (DSP0282) comes from
+   `meta-oks-npcm845/recipes-kernel/linux/linux-nuvoton-612/0031-soc-nuvoton-add-mmbi-v1.0.patch` (a 6.18 version is
+   in `linux-nuvoton-618/`). On the EVB kernel (`4a85dbd`) its `drivers/soc/nuvoton/Makefile` hunk needs a context fix
+   (the `npcm-espi.o` line differs); the driver itself applies cleanly. Only one of the two `mmbi` nodes can be
+   enabled.
+   ```dts
+   #include <dt-bindings/mmbi/protocols.h>
+
+   / {
+           reserved-memory {
+                   espi_mmbi_memory: mmbi@c0008000 {
+                           reg = <0x0 0xc0008000 0x0 0x1000>;   /* at most 4 KiB */
+                           no-map;
+                   };
+           };
+
+           mmbi: mmbi@c0001000 {
+                   compatible = "nuvoton,npcm845-espi-mmbi-v1";
+                   reg = <0x0 0xc0001000 0x0 0x800>;          /* SHM registers */
+                   interrupts = <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>;
+                   memory-region = <&espi_mmbi_memory>;
+                   nuvoton,espi = <&espi>;
+                   use-interrupt;                              /* or poll-interval-ms = <50>; */
+                   status = "okay";
+                   instance@0 {
+                           protocols = /bits/ 8 <MMBI_PROTOCOL_IPMI>;
+                   };
+           };
+   };
+   ```
+   - `instance@0` / `protocols` is required: without it the probe fails with `mmbi protocol : no instance found`.
+     One character device is created per protocol, `/dev/mmbi2_0_<name>` with `<name>` = `ipmi`, `seamless`,
+     `ras_offload`, `mctp` or `nm` (`MMBI_PROTOCOL_*` in `dt-bindings/mmbi/protocols.h`, up to 5 protocols).
+   - The memory window is split in half: B2H (descriptor, host status, BMC-to-host ring), then H2B.
+   - Without `use-interrupt` the driver polls every `poll-interval-ms` (default 50, at most 1000).
+   - Kernel config: `CONFIG_NPCM_ESPI=y`, `CONFIG_NPCM_ESPI_MMBI_V1=y`.
+   - Check: `dmesg | grep -i mmbi` shows `npcm MMBI v1.0 driver loaded successfully`, and `ls /dev/mmbi2_*` lists one
+     node per protocol.
+5. **U-Boot config:** `CONFIG_NPCM_HOST=y`.
 
 <details><summary>Example: EVB DTS (<code>nuvoton-npcm845-evb.dts</code>)</summary>
 
@@ -5522,24 +5638,32 @@ run. Do not ship an image with sweeps enabled.
 ### 1.26 PCIe VDM
 
 The BMC has its own PCIe device on the host side. **VDM** carries PCIe Vendor Defined Messages between the host
-and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
+and the BMC. MCTP over PCIe VDM runs either in user space through `/dev/vdm` (libmctp), or in the kernel MCTP stack
+(AF_MCTP) through a `mctppci0` network device.
 
 | Function | DTS node | Kernel config | Linux driver | Test |
 |---|---|---|---|---|
 | VDM / VDMA (in-tree) | `&vdma` (`nuvoton,npcm845-vdm`) | `CONFIG_NPCM_VDM` | `drivers/misc/npcm-vdm/vdm_module.c` | [Quick check](#quick-check-vdm) |
-| VDMX driver and MCTP over PCIe VDM (Linux 6.1/6.6 only) | `&vdma` | `CONFIG_NPCM_VDM`, `CONFIG_MCTP_TRANSPORT_PCIE_VDM` | `drivers/misc/npcm-vdm.c`, `drivers/net/mctp/mctp-vdm.c` (layer patches, see below) | — |
+| AF_MCTP over PCIe VDM (`mctppci0`) | `&vdma` | `CONFIG_NPCM_VDM`, `CONFIG_MCTP`, `CONFIG_MCTP_TRANSPORT_PCIE_VDM` | `drivers/misc/npcm-vdm/vdm_module.c` + `drivers/net/mctp/mctp-pcie-vdm.c` (layer patches, see below) | [Quick check](#quick-check-af_mctp-over-pcie-vdm) |
 
 - **U-Boot:** no driver.
 - **In-tree driver:** registers the character device `vdm` with ioctls for the user-space MCTP stack. On the EVB image
   `/dev/vdm` is already there; if it is missing, create it with `mknod` (see the quick check). An optional `memory-region` in `&vdma`
   gives it a reserved DMA buffer; otherwise it uses the default DMA pool.
-- **VDMX and MCTP over PCIe VDM:** `meta-nuvoton-obmc/meta-common/recipes-kernel/linux/linux-nuvoton/` has
-  `2222-driver-misc-add-nuvoton-vdmx-vdma-driver.patch` (VDMX driver, `/dev/vdm`),
-  `2223-net-mctp-Support-mctp-over-pcie-vdm.patch` (kernel MCTP transport `CONFIG_MCTP_TRANSPORT_PCIE_VDM`) and
-  `0015-driver-misc-nuvoton-vdm-support-openbmc-libmctp.patch` (libmctp support for the in-tree driver). They are
-  listed, commented out, only in `linux-nuvoton_6.1.bb` and `linux-nuvoton_6.6.bb`, and the fragment
-  `af_mctp_vdm.cfg` only in the 6.1/6.6 bbappends. They are not ported to Linux 6.12: patch 2222 defines
-  `CONFIG_NPCM_VDM` a second time, which clashes with the in-tree `drivers/misc/npcm-vdm/Kconfig`.
+- **AF_MCTP over PCIe VDM (Linux 6.12 / 6.18):** three patches on top of the in-tree driver, in
+  `meta-oks-npcm845/recipes-kernel/linux/linux-nuvoton/`:
+
+  | Patch | What it does |
+  |---|---|
+  | `0001-net-mctp-Support-AF_MCTP-over-PCIe-VDM.patch` | Adds `CONFIG_MCTP_TRANSPORT_PCIE_VDM` (`drivers/net/mctp/mctp-pcie-vdm.c`); the VDM driver then also registers the `mctppci%d` net device |
+  | `0002-net-mctp-Allow-endpoint-discovery-before-an-EID-is-a.patch` | Accepts null-EID / broadcast packets, so endpoint discovery works before the bus owner assigns an EID |
+  | `0003-misc-npcm-vdm-recover-the-AF_MCTP-net-device-from-PCIe-reset.patch` | Re-arms VDM after every host PCIe reset (PERST#); the `mctppci0` carrier follows the VDM enable bit |
+
+  They apply on top of `0015-driver-misc-nuvoton-vdm-support-openbmc-libmctp.patch` (in
+  `meta-nuvoton-obmc/meta-common/recipes-kernel/linux/linux-nuvoton/`), in this order, and apply cleanly to the EVB
+  kernel (`4a85dbd`). The kernel options are in `meta-oks-npcm845/recipes-kernel/linux/linux-nuvoton/mctp_vdm.cfg`.
+- ⚠️ With `CONFIG_MCTP_TRANSPORT_PCIE_VDM`, every received VDM packet goes to `mctppci0`. `/dev/vdm` still exists
+  but receives nothing, so use either AF_MCTP or a `/dev/vdm` (libmctp) daemon, not both.
 
 #### Setup: VDM
 
@@ -5554,6 +5678,24 @@ and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
    CONFIG_NPCM_VDM=y
    ```
 3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#123-vga--kvm-vcd-ece)).
+4. **AF_MCTP (optional).** Copy the three patches and `mctp_vdm.cfg` into your layer and add them to the kernel
+   bbappend after patch 0015:
+   ```
+   SRC_URI:append = " file://0001-net-mctp-Support-AF_MCTP-over-PCIe-VDM.patch"
+   SRC_URI:append = " file://0002-net-mctp-Allow-endpoint-discovery-before-an-EID-is-a.patch"
+   SRC_URI:append = " file://0003-misc-npcm-vdm-recover-the-AF_MCTP-net-device-from-PCIe-reset.patch"
+   SRC_URI:append = " file://mctp_vdm.cfg"
+   ```
+   `mctp_vdm.cfg`:
+   ```
+   CONFIG_MCTP=y
+   CONFIG_NPCM_VDM=y
+   CONFIG_MCTP_TRANSPORT_PCIE_VDM=y
+   ```
+   The link-layer address of `mctppci0` is 3 bytes (a route-type byte, then the 2-byte PCIe target ID), not the
+   2-byte ID of other BMCs. User-space tools that build PCIe addresses themselves must read `addr_len` from the net
+   device; the OKS layer patches `mctp-setup` for this
+   (`meta-oks-npcm845/recipes-phosphor/pmci/mctp-setup/0001-pcie-derive-link-layer-address-from-netdev-addr_len.patch`).
 
 #### Quick check: VDM
 
@@ -5568,6 +5710,24 @@ ls -l /dev/vdm
 **PASS:** `vdm` is listed in `/proc/devices` and `/dev/vdm` exists. End-to-end MCTP over PCIe needs a host-side
 MCTP tool that sends VDM messages to the BMC.
 **Debug:** no `vdm` → `&vdma` is disabled or `CONFIG_NPCM_VDM` is off (`dmesg | grep -i vdm`).
+
+#### Quick check: AF_MCTP over PCIe VDM
+
+**HW setup:** as above, with the AF_MCTP patches and `mctp_vdm.cfg` in the image.
+
+```bash
+ip link show mctppci0
+cat /sys/class/net/mctppci0/addr_len
+mctp link set mctppci0 up
+mctp addr add 8 dev mctppci0
+mctp addr show
+```
+
+**PASS:** `mctppci0` exists with `addr_len` 3; after the host has enumerated the BMC, the link shows `LOWER_UP`.
+**Debug:**
+- No `mctppci0` → `CONFIG_MCTP_TRANSPORT_PCIE_VDM` is off, or the VDM driver did not probe (`dmesg | grep -i vdm`).
+- No `LOWER_UP` → VDM is disabled (host PCIe reset, or the host has not enumerated the BMC's PCIe device yet).
+- `Invalid argument` on PCIe discovery → the user-space tool builds a 2-byte address; see `addr_len` above.
 
 ### 1.27 PCI mailbox
 
