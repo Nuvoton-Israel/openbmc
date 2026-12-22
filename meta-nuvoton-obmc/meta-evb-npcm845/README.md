@@ -142,43 +142,45 @@ For more product questions, please contact us at:
       - [ADC: detailed tests](#adc-detailed-tests)
     + [1.9 PWM & fan tach](#19-pwm--fan-tach)
       - [FAN: detailed tests](#fan-detailed-tests)
-    + [1.10 Ethernet (GMAC) and NC-SI](#110-ethernet-gmac-and-nc-si)
+    + [1.10 Ethernet (GMAC)](#110-ethernet-gmac)
       - [Network: detailed tests](#network-detailed-tests)
-    + [1.11 USB host](#111-usb-host)
-    + [1.12 USB device (UDC)](#112-usb-device-udc)
+    + [1.11 NC-SI](#111-nc-si)
+    + [1.12 USB host](#112-usb-host)
+    + [1.13 USB device (UDC)](#113-usb-device-udc)
       - [USB: detailed tests](#usb-detailed-tests)
-    + [1.13 Watchdog (WDT)](#113-watchdog-wdt)
+    + [1.14 Watchdog (WDT)](#114-watchdog-wdt)
       - [Watchdog: detailed tests](#watchdog-detailed-tests)
       - [Software Reset: detailed tests](#software-reset-detailed-tests)
-    + [1.14 eMMC](#114-emmc)
+    + [1.15 eMMC](#115-emmc)
       - [EMMC: detailed tests](#emmc-detailed-tests)
-    + [1.15 PECI](#115-peci)
+    + [1.16 PECI](#116-peci)
       - [PECI: detailed tests](#peci-detailed-tests)
-    + [1.16 eSPI / LPC (KCS, BIOS POST snoop)](#116-espi--lpc-kcs-bios-post-snoop)
+    + [1.17 eSPI / LPC (KCS, BIOS POST snoop)](#117-espi--lpc-kcs-bios-post-snoop)
       - [Quick check: KCS and POST codes](#quick-check-kcs-and-post-codes)
       - [ESPI: detailed tests](#espi-detailed-tests)
       - [eSPI slave channels: detailed tests](#espi-slave-channels-detailed-tests)
       - [VWGPIO: detailed tests](#vwgpio-detailed-tests)
       - [BIOS POST Code: detailed tests](#bios-post-code-detailed-tests)
-    + [1.17 JTAG Master (JTM)](#117-jtag-master-jtm)
+    + [1.18 JTAG Master (JTM)](#118-jtag-master-jtm)
       - [JTAG Master: detailed tests](#jtag-master-detailed-tests)
-    + [1.18 RNG / TRNG](#118-rng--trng)
+    + [1.19 RNG / TRNG](#119-rng--trng)
       - [RNG: detailed tests](#rng-detailed-tests)
-    + [1.19 Crypto (AES / SHA) and OTP](#119-crypto-aes--sha-and-otp)
+    + [1.20 Crypto (AES / SHA)](#120-crypto-aes--sha)
       - [AES: detailed tests](#aes-detailed-tests)
       - [SHA: detailed tests](#sha-detailed-tests)
-      - [OTP: detailed tests](#otp-detailed-tests)
-    + [1.20 Thermal (TMPS)](#120-thermal-tmps)
+    + [1.21 OTP](#121-otp)
+    + [1.22 Thermal (TMPS)](#122-thermal-tmps)
       - [TMPS: detailed tests](#tmps-detailed-tests)
-    + [1.21 VGA / KVM (VCD, ECE)](#121-vga--kvm-vcd-ece)
+    + [1.23 VGA / KVM (VCD, ECE)](#123-vga--kvm-vcd-ece)
       - [VGA: detailed tests](#vga-detailed-tests)
-    + [1.22 PCIe Root Complex](#122-pcie-root-complex)
+    + [1.24 PCIe Root Complex](#124-pcie-root-complex)
       - [PCIE RC: detailed tests](#pcie-rc-detailed-tests)
-    + [1.23 Memory ECC (EDAC) and DDR test](#123-memory-ecc-edac-and-ddr-test)
+    + [1.25 Memory ECC (EDAC) and DDR test](#125-memory-ecc-edac-and-ddr-test)
       - [EDAC: detailed tests](#edac-detailed-tests)
-    + [1.24 PCIe VDM](#124-pcie-vdm)
-    + [1.25 PCI mailbox](#125-pci-mailbox)
-    + [1.26 PCIe MMBI](#126-pcie-mmbi)
+      - [Bootblock: DDR debug sweeps](#bootblock-ddr-debug-sweeps)
+    + [1.26 PCIe VDM](#126-pcie-vdm)
+    + [1.27 PCI mailbox](#127-pci-mailbox)
+    + [1.28 PCIe MMBI](#128-pcie-mmbi)
   * [2. OpenBMC User-Space Sanity Check](#2-openbmc-user-space-sanity-check)
 - [Validating BMC Functions on Your Own Board](#validating-bmc-functions-on-your-own-board)
   * [1. List your interfaces](#1-list-your-interfaces)
@@ -298,7 +300,7 @@ If you see "**Secure boot enabled**", the BMC is running in secure mode.
 - Host packages (from the top-level OpenBMC `README.md`), for Ubuntu:
   ```sh
   sudo apt install git gcc g++ make file wget \
-      gawk diffstat bzip2 cpio chrpath zstd lz4 bzip2
+      gawk diffstat bzip2 cpio chrpath zstd lz4
   ```
 - At least 50GB free disk space (more if you keep several builds or distros)
 - Internet connection for downloading dependencies
@@ -314,13 +316,13 @@ Before building, you may want to configure these options:
 
 #### TIP Firmware (Enabled by Default)
 
-The TIP firmware is a pre-signed binary that requires a Nuvoton key. It's enabled by default in [`npcm8xx.inc`](https://github.com/Nuvoton-Israel/openbmc/blob/npcm-master/meta-nuvoton/conf/machine/include/npcm8xx.inc#L60):
+The TIP firmware is a pre-signed binary that requires a Nuvoton key. It's enabled by default in [`npcm8xx.inc`](https://github.com/Nuvoton-Israel/openbmc/blob/npcm-master/meta-nuvoton/conf/machine/include/npcm8xx.inc#L52):
 
 ```python
-TIP_IMAGE = "True"
+TIP_IMAGE ?= "True"
 ```
 
-**To disable TIP firmware** (for non-TIP BMC versions):
+**To disable TIP firmware** (for non-TIP BMC versions), set this in `local.conf`:
 
 ```python
 TIP_IMAGE = "False"
@@ -368,7 +370,7 @@ IGPS_KEYS = ""
 ```
 
 To use your own, put the key files in the bootloader recipe's files directory
-and list them:
+(`meta-nuvoton-obmc/meta-evb-npcm845/recipes-bsp/images/npcm8xx-bootloader/` for this machine) and list them:
 
 ```python
 IGPS_KEYS = "otp_ecc_key_1.der otp_ecc_key_1_pub.der otp_ecc_key_1_pub.bin"
@@ -460,6 +462,8 @@ build/evb-npcm845-stage/tmp/deploy/images/evb-npcm845-stage/
 | **image-u-boot** | Bootloader only | TIP FW + BootBlock + OP-TEE + ATF + U-Boot |
 | **image-kernel** | Kernel image | FIT Image (Linux kernel + DTB + initramfs) |
 | **image-rofs** | Root filesystem | OpenBMC root filesystem (read-only) |
+| **image-rwfs** | Read-write filesystem | Empty `rwfs` partition (settings and logs) |
+| **image-ramboot** | RAM boot image | Kernel + DTB + initramfs with `image-rofs`, for [Boot from RAM](#boot-from-ram-tftp) |
 
 **For most use cases, you only need `image-bmc` for a complete flash.**
 
@@ -577,54 +581,39 @@ press **PORST_N**. The console should stop at `U-Boot>`; now flash `image-bmc` w
 
 #### Programming Steps
 
-**Step 1: Configure U-Boot Environment**
+**Step 1: Set the network**
 
 Power on the EVB and stop at the `U-Boot>` prompt. Each block below can be copied and pasted into the U-Boot
-console as is.
-
-Network settings:
+console as is. Set your own addresses (`ipaddr` = the BMC, `serverip` = the TFTP server):
 
 ```bash
-setenv gatewayip 192.168.0.254
-setenv serverip 192.168.0.128
 setenv ipaddr 192.168.0.12
+setenv serverip 192.168.0.128
 setenv netmask 255.255.255.0
+setenv gatewayip 192.168.0.254
+setenv ethact eth@f0804000
 ```
 
-Boot settings:
+`ethact` selects the Ethernet port. U-Boot names the ports after their device tree nodes and lists them at boot
+(`Net:   eth0: eth@f0802000, eth1: eth@f0804000, eth3: eth@f0808000`):
 
-```bash
-setenv autoload no
-setenv autostart no
-setenv baudrate 115200
-setenv bootcmd 'run romboot'
-setenv bootdelay 2
-setenv common_bootargs 'setenv bootargs earlycon=${earlycon} root=/dev/ram0 console=${console} mem=${mem}'
-setenv console 'ttyS0,115200n8'
-setenv earlycon 'uart8250,mmio32,0xf0000000'
-setenv mem 880M
-setenv romboot 'run common_bootargs; echo Booting Kernel from flash; echo +++ uimage at 0x${uimage_flash_addr}; echo Using bootargs: ${bootargs};bootm ${uimage_flash_addr}'
-setenv stderr serial
-setenv stdin serial
-setenv stdout serial
-```
+| Connector | `ethact` |
+|---|---|
+| J_SGMII | `eth@f0802000` |
+| J_RGMII | `eth@f0804000` |
+| J_RMII | `eth@f0808000` |
 
-**Kernel location** (boot from Flash 0):
-```bash
-setenv uimage_flash_addr 0x80800000
-```
+J_EMC (NC-SI) is not enabled in U-Boot. `dhcp` can replace the address lines when the network has a DHCP server.
 
-**Save configuration:**
-```bash
-saveenv
-```
+The default U-Boot environment already boots OpenBMC from flash, so nothing else needs to be set. You do not need
+`saveenv`: programming `image-bmc` also erases the saved environment (`u-boot-env` at `0x7c0000`), and U-Boot
+starts again with its defaults.
 
 **Step 2: Program Images via TFTP**
 
 **Program complete BMC image:**
 
 ```bash
-setenv ethact gmac2
 tftp 10000000 image-bmc
 sf probe 0:0
 sf update 0x10000000 0x0 ${filesize}
@@ -633,7 +622,6 @@ sf update 0x10000000 0x0 ${filesize}
 **Program kernel only:**
 
 ```bash
-setenv ethact gmac2
 tftp 10000000 image-kernel
 sf probe 0:0
 sf update 0x10000000 0x800000 ${filesize}
@@ -642,11 +630,13 @@ sf update 0x10000000 0x800000 ${filesize}
 **Program bootloader only:**
 
 ```bash
-setenv ethact gmac2
 tftp 10000000 image-u-boot
 sf probe 0:0
 sf update 0x10000000 0x0 ${filesize}
 ```
+
+**Success:** `tftp` ends with `Bytes transferred = ...` and `sf update` prints `... bytes written, ... bytes
+skipped`. Then press **PORST_N** and go to [First Boot Check](#first-boot-check).
 
 ## Boot from eMMC
 
@@ -654,9 +644,8 @@ The OpenBMC system can be configured to boot from the onboard eMMC storage inste
 
 ### Prerequisites
 
-**U-Boot Configuration:**
-
-Ensure the following configurations are enabled in U-Boot:
+**U-Boot Configuration:** U-Boot needs these options. This layer already adds them
+(`recipes-bsp/u-boot/u-boot-nuvoton/emmc.cfg`); check them only if you use your own U-Boot config:
 
 ```
 CONFIG_CMD_UNZIP=y
@@ -683,7 +672,21 @@ This image contains:
 - Root filesystem (rofs)
 - Partition layout for dual-bank updates
 
+It does not contain U-Boot. U-Boot stays in SPI flash, and the eMMC build makes its own `image-u-boot`: its default
+environment boots from the eMMC (`bootcmd` = `run mmc_bootargs; run mmcboot`, kernel from partition 2, root
+`rofs-a`).
+
 ### Flash eMMC Image
+
+**Step 0: Program the eMMC build's U-Boot** to SPI flash, as in
+[Method 2: U-Boot TFTP](#method-2-u-boot-tftp) ("Program bootloader only"), using `image-u-boot` from the eMMC build.
+If the board has a saved environment, load the eMMC boot variables from the new defaults (this keeps the other
+variables, such as the MAC addresses):
+
+```bash
+env default -f bootcmd mmc_bootargs mmcboot
+saveenv
+```
 
 **Step 1: Transfer Image to BMC**
 
@@ -706,8 +709,9 @@ This command:
 
 ### Configure Boot from eMMC
 
-Set up U-Boot environment variables to boot from eMMC. The block can be copied and pasted into the U-Boot console
-as is:
+With the eMMC build's U-Boot, the default environment already boots side A. Set the variables below only if you
+want the A/B fallback (try `bootside` first, then the other side). The block can be copied and pasted into the
+U-Boot console as is:
 
 - `bootargs`: basic kernel arguments (early console and serial console)
 - `setmmcargs`: appends the eMMC root file system to `bootargs`
@@ -740,12 +744,16 @@ The boot process follows this sequence:
 
 The eMMC image uses the following partition structure:
 
-| Partition | Number | Label | Purpose |
-|-----------|--------|-------|---------|
-| Boot | 1 | - | Boot partition (reserved) |
-| Root A | 2 | rofs-a | Primary root filesystem |
-| Root B | 3 | rofs-b | Backup root filesystem |
-| RW | 4 | rwfs | Read-write filesystem (persistent data) |
+| Number | Label | Size | Purpose |
+|--------|-------|------|---------|
+| 1 | - | 1 MB | Reserved |
+| 2 | boot-a | 64 MB | Kernel FIT image (`fitImage`), side A |
+| 3 | boot-b | 64 MB | Kernel FIT image (`fitImage`), side B |
+| 4 | rofs-a | 256 MB | Root filesystem, side A |
+| 5 | rofs-b | 256 MB | Root filesystem, side B |
+| 6 | rwfs | 256 MB | Read-write filesystem (settings and logs) |
+
+The layout is defined in `meta-nuvoton/files/wic/emmc-nuvoton.wks.in`.
 
 ### eMMC Troubleshooting
 
@@ -1090,7 +1098,8 @@ root@evb-npcm845-stage:~# ip -4 addr
 3: eth1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq qlen 1000
     inet 169.254.217.89/16 brd 169.254.255.255 scope link eth1
 ```
-`ip -br` does not work: `ip` is the BusyBox applet. An interface with link but no DHCP answer gets a `169.254.x.x`
+`systemctl --failed` lists `systemd-networkd-wait-online.service` when some Ethernet ports have no cable (it waits
+for all of them); this does not affect the BMC. `ip -br` does not work: `ip` is the BusyBox applet. An interface with link but no DHCP answer gets a `169.254.x.x`
 link-local address; that is normal, and you can still reach it from a PC on the same cable.
 
 What the end of a good boot looks like on the console:
@@ -1236,23 +1245,25 @@ nodes and kernel options to enable.
 | [1.7 SPI — PSPI](#17-spi--pspi-and-bit-banged-spi) | [PSPI](#pspi-detailed-tests) | ✅ | ✅ | `pspi`, `spi-gpio` |
 | [1.8 ADC](#18-adc) | [ADC](#adc-detailed-tests) | ✅ | — | `adc`, `voltage-divider`, `iio-hwmon` |
 | [1.9 PWM & fan tach](#19-pwm--fan-tach) | [FAN](#fan-detailed-tests) | ✅ | ✅ | `pwm_fan` |
-| [1.10 Ethernet / NC-SI](#110-ethernet-gmac-and-nc-si) | [Network](#network-detailed-tests) | ✅ | ✅ | `gmac0`–`gmac3` (`use-ncsi` for NC-SI) |
-| [1.11 USB host](#111-usb-host) | [USB](#usb-detailed-tests) | ✅ | ✅ | `ehci1`/`ohci1`, `ehci2`/`ohci2` |
-| [1.12 USB device (UDC)](#112-usb-device-udc) | [USB](#usb-detailed-tests) | ✅ | ✅ | `udc0`–`udc9` |
-| [1.13 Watchdog](#113-watchdog-wdt) | [Watchdog](#watchdog-detailed-tests), [Software Reset](#software-reset-detailed-tests) | ✅ | ✅ | `watchdog0`–`watchdog2`, `rstc` |
-| [1.14 eMMC](#114-emmc) | [EMMC](#emmc-detailed-tests) | ✅ | ✅ | `sdhci` |
-| [1.15 PECI](#115-peci) | [PECI](#peci-detailed-tests) | ✅ | — | `peci0` |
-| [1.16 eSPI / LPC](#116-espi--lpc-kcs-bios-post-snoop) | [ESPI](#espi-detailed-tests), [eSPI slave](#espi-slave-channels-detailed-tests), [VWGPIO](#vwgpio-detailed-tests), [BIOS POST Code](#bios-post-code-detailed-tests) | ✅ | ✅ | `kcs1`–`kcs3`, `lpc_bpc`, `espi`, `espi_slave`, `espi_flash`, `vw_gpio` |
-| [1.17 JTAG Master](#117-jtag-master-jtm) | [JTAG Master](#jtag-master-detailed-tests) | ✅ | — | `jtm1`, `jtm2` |
-| [1.18 RNG](#118-rng--trng) | [RNG](#rng-detailed-tests) | ✅ | ✅ | `rng`, `rng_tip` |
-| [1.19 Crypto & OTP](#119-crypto-aes--sha-and-otp) | [AES](#aes-detailed-tests), [SHA](#sha-detailed-tests), [OTP](#otp-detailed-tests) | ✅ | ✅ | `aes`, `sha` (OTP: U-Boot only) |
-| [1.20 Thermal](#120-thermal-tmps) | [TMPS](#tmps-detailed-tests) | ✅ | — | `tmps`, `thermal-zones` |
-| [1.21 VGA / KVM](#121-vga--kvm-vcd-ece) | [VGA](#vga-detailed-tests) | ✅ (KVM) | — | `vcd`, `ece` |
-| [1.22 PCIe RC](#122-pcie-root-complex) | [PCIE RC](#pcie-rc-detailed-tests) | ✅ | ✅ | `pcie` |
-| [1.23 Memory ECC and DDR test](#123-memory-ecc-edac-and-ddr-test) | [EDAC](#edac-detailed-tests), [mtest](#u-boot-test-memory-test-mtest), [DDR sweeps](#bootblock-ddr-debug-sweeps) | ✅ | ✅ (`mtest`) | `mc` (needs ECC on in the bootblock) |
-| [1.24 PCIe VDM](#124-pcie-vdm) | [Quick check](#quick-check-vdm) | ✅ | — | `vdma` |
-| [1.25 PCI mailbox](#125-pci-mailbox) | [Quick check](#quick-check-pci-mailbox) | ✅ | — | `pcimbox1`, `pcimbox2` |
-| [1.26 PCIe MMBI](#126-pcie-mmbi) | [Quick check](#quick-check-pcie-mmbi) | ✅ | — | your own `nuvoton,npcm845-pci-mmbi` node |
+| [1.10 Ethernet (GMAC)](#110-ethernet-gmac) | [Network](#network-detailed-tests) | ✅ | ✅ | `gmac0`–`gmac3` |
+| [1.11 NC-SI](#111-nc-si) | [Quick check](#quick-check-nc-si) | ✅ | ✅ | `gmac2` (`use-ncsi`) |
+| [1.12 USB host](#112-usb-host) | [USB](#usb-detailed-tests) | ✅ | ✅ | `ehci1`/`ohci1`, `ehci2`/`ohci2` |
+| [1.13 USB device (UDC)](#113-usb-device-udc) | [USB](#usb-detailed-tests) | ✅ | ✅ | `udc0`–`udc9` |
+| [1.14 Watchdog](#114-watchdog-wdt) | [Watchdog](#watchdog-detailed-tests), [Software Reset](#software-reset-detailed-tests) | ✅ | ✅ | `watchdog0`–`watchdog2`, `rstc` |
+| [1.15 eMMC](#115-emmc) | [EMMC](#emmc-detailed-tests) | ✅ | ✅ | `sdhci` |
+| [1.16 PECI](#116-peci) | [PECI](#peci-detailed-tests) | ✅ | — | `peci0` |
+| [1.17 eSPI / LPC](#117-espi--lpc-kcs-bios-post-snoop) | [ESPI](#espi-detailed-tests), [eSPI slave](#espi-slave-channels-detailed-tests), [VWGPIO](#vwgpio-detailed-tests), [BIOS POST Code](#bios-post-code-detailed-tests) | ✅ | ✅ | `kcs1`–`kcs3`, `lpc_bpc`, `espi`, `espi_slave`, `espi_flash`, `vw_gpio` |
+| [1.18 JTAG Master](#118-jtag-master-jtm) | [JTAG Master](#jtag-master-detailed-tests) | ✅ | — | `jtm1`, `jtm2` |
+| [1.19 RNG](#119-rng--trng) | [RNG](#rng-detailed-tests) | ✅ | ✅ | `rng`, `rng_tip` |
+| [1.20 Crypto](#120-crypto-aes--sha) | [AES](#aes-detailed-tests), [SHA](#sha-detailed-tests) | ✅ | ✅ | `aes`, `sha` |
+| [1.21 OTP](#121-otp) | [OTP](#quick-check-otp) | — | ✅ | `fuse` (U-Boot: `nuvoton,npcm845-otp`) |
+| [1.22 Thermal](#122-thermal-tmps) | [TMPS](#tmps-detailed-tests) | ✅ | — | `tmps`, `thermal-zones` |
+| [1.23 VGA / KVM](#123-vga--kvm-vcd-ece) | [VGA](#vga-detailed-tests) | ✅ (KVM) | — | `vcd`, `ece` |
+| [1.24 PCIe RC](#124-pcie-root-complex) | [PCIE RC](#pcie-rc-detailed-tests) | ✅ | ✅ | `pcie` |
+| [1.25 Memory ECC and DDR test](#125-memory-ecc-edac-and-ddr-test) | [EDAC](#edac-detailed-tests), [mtest](#u-boot-test-memory-test-mtest), [DDR sweeps](#bootblock-ddr-debug-sweeps) | ✅ | ✅ (`mtest`) | `mc` (needs ECC on in the bootblock) |
+| [1.26 PCIe VDM](#126-pcie-vdm) | [Quick check](#quick-check-vdm) | ✅ | — | `vdma` |
+| [1.27 PCI mailbox](#127-pci-mailbox) | [Quick check](#quick-check-pci-mailbox) | ✅ | — | `pcimbox1`, `pcimbox2` |
+| [1.28 PCIe MMBI](#128-pcie-mmbi) | [Quick check](#quick-check-pcie-mmbi) | ✅ | — | your own `nuvoton,npcm845-pci-mmbi` node |
 
 Not covered: EMC (not in NPCM845) and RTC (no RTC block in the NPCM845M datasheet). Other blocks without their own section:
 `&gdma0`–`&gdma2` (`drivers/dma/nuvoton/npcm_gdma.c`, `CONFIG_NPCM_GDMA`; used by [I3C](#14-i3c)) and the TIP
@@ -1310,7 +1321,85 @@ as GPIO only when no enabled node claims it.
    };
    ```
    ⚠️ Append to the existing `pinctrl-0` list; do not replace it.
-2. **Kernel config:**
+2. **Slew rate and drive strength (DTS).** Both are set in a pin-config node under `&pinctrl`, the same way as
+   `pin96_oh` above. Only some pins support them; the driver returns an error for any other pin or value, and the
+   whole `pinctrl-0` state then fails to apply.
+
+   | Property | Values | Pins | Register |
+   |---|---|---|---|
+   | `slew-rate` | `<0>` low (default), `<1>` high | 0–7, 10–25, 32–34, 37–40, 84–86, 96–101, 106–113, 120–127, 136–143, 148–152, 154, 156–160, 178–180, 183–185, 187–189, 194–199, 202, 208–231, 235, 240–247, 250 | `GPnOSRC` (bank base + 0x5c) |
+   | `drive-strength` = `<2>` or `<4>` (mA) | low / high | 42, 57, 58, 91, 92, 190 | `GPnODSC` (bank base + 0x60) |
+   | `drive-strength` = `<2>` or `<8>` | low / high | 47 | `GPnODSC` |
+   | `drive-strength` = `<4>` or `<8>` | low / high | 80–83, 102, 103, 144–147 | `GPnODSC` |
+   | `drive-strength` = `<4>` or `<12>` | low / high | 231 | `GPnODSC` |
+   | `drive-strength` = `<8>` or `<12>` | low / high | 8, 9, 84–86, 148–152, 154, 156–160, 162, 175–180, 183–186, 188, 189, 203, 210–217, 224–230, 250 | `GPnODSC` |
+   | `drive-strength` = `<8>`, `<12>`, `<16>` or `<24>` | one setting shared by all six pins | 110–113, 208, 209 (RGMII2 TX) | GCR `DSCNT` bits 7:6 (0xf0800078) |
+
+   Source: the `pincfg[]` table (`SLEW`, `DSTR(lo, hi)`) in `drivers/pinctrl/nuvoton/pinctrl-npcm8xx.c`. The bank
+   base is `0xf0010000 + bank × 0x1000`, where bank = GPIO / 32 and bit = GPIO % 32.
+
+   ```dts
+   &pinctrl {
+           pinctrl-0 = <... &pin17_slew &pin110_ds &pin80_ds>;
+
+           /* High slew rate on PSPI_DI (GPIO17); the EVB DTS defines pin17_slew this way */
+           pin17_slew: pin17-slew {
+                   pins = "GPIO17/PSPI_DI/CP1_GPIO5";
+                   slew-rate = <1>;
+           };
+
+           /* RGMII2 TX: one setting covers GPIO110-113, 208, 209 */
+           pin110_ds: pin110-ds {
+                   pins = "GPIO110/RG2_TXD0/DDRV0/R3_TXD0";
+                   drive-strength = <12>;
+           };
+
+           /* Several pins in one node */
+           pin80_ds: pin80-ds {
+                   pins = "GPIO80/PWM0", "GPIO81/PWM1";
+                   drive-strength = <8>;
+           };
+   };
+   ```
+   - **Node name** must start with `pin` (binding pattern `^pin`). `pins` takes the full pin name from the
+     driver's `npcm8xx_pins[]` table or from `pinctrl/.../pins` in debugfs (`GPIO17/PSPI_DI/CP1_GPIO5`, not
+     `GPIO17`).
+   - **Pin mux is unchanged.** A pin-config node does not change the function. A pin that `&pspi` or `&gmac1`
+     muxes keeps that function and gets the new slew rate or drive strength.
+   - **Where to reference it.** Use `&pinctrl`'s `pinctrl-0`, as above, to apply it when the pinctrl driver probes.
+     Or add it to the consumer's `pinctrl-0` (for example `pinctrl-0 = <&rg2_pins &pin110_ds>;` in `&gmac1`) to
+     apply it when that driver probes.
+   - **`drive-strength` 16 / 24.** The binding lists only `0, 1, 2, 4, 8, 12`, so `make dtbs_check` warns about
+     16 and 24 on the RGMII pins. The driver accepts them.
+   - **U-Boot** (`drivers/pinctrl/nuvoton/pinctrl-npcm8xx.c`) parses the same two properties with the same pin
+     table. But every pin-config property except `slew-rate` first muxes the pin to GPIO. In the U-Boot DTS, set
+     `drive-strength` only on pins used as GPIO, and leave function pins to the kernel. U-Boot has no `DSCNT`
+     handling for pins 110–113, 208 and 209.
+
+   Check after boot:
+   ```sh
+   D=/sys/kernel/debug/pinctrl/pinctrl@f0010000-npcm8xx-pinctrl
+   grep -E "^pin (17|80|110) " $D/pinconf-pins
+   devmem 0xf001005c 32
+   devmem 0xf0012060 32
+   devmem 0xf0800078 32
+   ```
+   - `devmem 0xf001005c` is bank 0 `GPnOSRC`: bit *n* = 1 means high slew on GPIO*n*.
+   - `devmem 0xf0012060` is bank 2 `GPnODSC` (GPIO64–95): bit = 1 means the high value from the table.
+   - `devmem 0xf0800078` is `DSCNT`: bits 7:6 = 0/1/2/3 means 8/12/16/24 mA.
+
+   In `pinconf-pins`, `slew rate` shows the raw `GPnOSRC` bit: `0x0` means low, and any non-zero value
+   (`0x20000` for GPIO17) means high. Read `slew rate` and `output drive strength` only for pins listed in the
+   table above; for other pins the field is not meaningful (for example `16777194 mA`). Example from the EVB:
+   ```
+   pin 17 (GPIO17/PSPI_DI/CP1_GPIO5): input bias pull down (0 ohms), output drive push pull, output drive strength (16777194 mA), slew rate (0x20000)
+   pin 80 (GPIO80/PWM0): input bias pull up (0 ohms), output drive push pull, output drive strength (4 mA), slew rate (0x0)
+   pin 110 (GPIO110/RG2_TXD0/DDRV0/R3_TXD0): input bias disabled, output drive push pull, output drive strength (12 mA)
+   0x000E00FF
+   0x00000000
+   0x00000046
+   ```
+3. **Kernel config:**
    ```
    CONFIG_PINCTRL_NPCM8XX=y
    CONFIG_GPIOLIB=y
@@ -1319,7 +1408,7 @@ as GPIO only when no enabled node claims it.
    CONFIG_GPIO_SYSFS=y
    CONFIG_LEDS_GPIO=y
    ```
-3. **U-Boot config:** `CONFIG_DM_GPIO=y`, `CONFIG_NPCM_GPIO=y`, `CONFIG_CMD_GPIO=y` (`CONFIG_GPIO_HOG=y` for hogs).
+4. **U-Boot config:** `CONFIG_DM_GPIO=y`, `CONFIG_NPCM_GPIO=y`, `CONFIG_CMD_GPIO=y` (`CONFIG_GPIO_HOG=y` for hogs).
    U-Boot drives GPIOs directly, so its DTS only needs the pin muxed to GPIO.
 
 <details><summary>Example: EVB DTS (<code>nuvoton-npcm845-evb.dts</code>)</summary>
@@ -1895,8 +1984,8 @@ own: they sit in parallel on the SMB8–10 pins.
 on the bus provides them.
 
 ```bash
-# 1. All 27 adapters registered?
-i2cdetect -l | wc -l                         # 27
+# 1. All adapters registered? 27 SMBus (i2c-0..26) + 2 from the I3C controllers (i2c-27, i2c-28)
+i2cdetect -l | wc -l                         # 29
 
 # 2. Onboard TMP100 on bus 6 (0x48), bound to the lm75 driver -> "UU"
 i2cdetect -y 6
@@ -1913,7 +2002,7 @@ ls /sys/bus/i2c/drivers/lm75/ /sys/bus/i2c/drivers/at24/
 Reference output:
 ```
 # i2cdetect -l | wc -l
-27
+29
 # i2cdetect -y 6        (row 40: the TMP100 at 0x48 is in use by its driver)
 40: -- -- -- -- -- -- -- -- UU -- -- -- -- -- -- --
 # ls /sys/bus/i2c/drivers/lm75/ /sys/bus/i2c/drivers/at24/
@@ -1924,7 +2013,7 @@ Reference output:
 6-0048  bind    uevent  unbind
 ```
 
-**PASS:** 27 adapters; `UU` at 6-0048; the temperature is within room range (about 20000–40000); the EEPROM read
+**PASS:** 29 adapters (27 without I3C); `UU` at 6-0048; the temperature is within room range (about 20000–40000); the EEPROM read
 returns data without an I/O error.
 **Debug:**
 - `-110` or timeouts → missing pull-ups, or the bus is held low.
@@ -2197,7 +2286,7 @@ and `ttyS5` carry host consoles through obmc-console.
 |---|---|---|---|---|
 | UART | `&serial0`…`&serial6` (`nuvoton,npcm845-uart`) → `ttyS0`… | `CONFIG_SERIAL_8250`, `CONFIG_SERIAL_OF_PLATFORM` | `drivers/tty/serial/8250/8250_of.c` + 8250 core | [Quick check](#quick-check-uart) |
 | Host console (obmc-console) | a UART node, plus a `server.ttySN.conf` | same | same driver | [UART tests](#uart-detailed-tests) |
-| Host serial port routing (SP1/SP2 ↔ SI1/SI2) | — | — | — (set from U-Boot) | [Host Serial Port](#host-serial-port-detailed-tests) |
+| Host serial port routing (SP1/SP2 ↔ SI1/SI2), SPMOD | U-Boot `mw.l`, or `mmio-mux` under `&gcr` | `CONFIG_MULTIPLEXER`, `CONFIG_MUX_MMIO` | `drivers/mux/mmio.c` | [Host Serial Port](#host-serial-port-detailed-tests) |
 
 - **U-Boot:** `drivers/serial/serial_npcm.c`.
 - **Console baud rate:** 115200 by default; see [Baudrate Configuration](#baudrate-configuration) to change it.
@@ -2302,49 +2391,83 @@ SW_STRAP1_8 strap 5 **on** connects the BMC debug port to the SI2 interface.
 Before you start, check that eSPI/LPC between the EVB and the host is connected, and ask the BIOS team whether the
 host serial output is on SP1, SP2 or both.
 
+The host serial routing is set by **SPMOD**, bits 2:0 of the GCR `SPSWC` register (0xf0800038). Set
+strap 5 first, then write SPMOD from U-Boot.
+
+| Test | SW_STRAP1_8 strap 5 | BMC console | SPMOD | `SPSWC` value | Host SP1 output |
+|---|---|---|---|---|---|
+| Host SP1 to SI2 | **off** | BSPTXD/BSPRXD | 0 (UART mode 1) | `0x00000020` | SI2_TXD/SI2_RXD |
+| Host SP1 to SI1 | **on** | SI2_TXD/SI2_RXD | 6 (UART mode 7) | `0x00000026` | SI1_TXD/SI1_RXD |
+
 ##### U-Boot test: host SP1 to SI2
 
 1. Turn **off** only strap 5 of SW_STRAP1_8, then press PORST_N. The BMC log now comes out on BSPTXD/BSPRXD.
-2. Set the registers:
-
-   | Command | Effect |
-   |---|---|
-   | `mw.l 0xf0800038 0x00000020` | GCR bits 0–2 = 0: UART mode 1 |
-   | `mw.l 0xf0800260 0x00216a08` | MFSEL1 bit 9 = 1: select BSPTXD/BSPRXD |
-   | `mw.l 0xf080026C 0x19a00100` | MFSEL4 bit 1 = 0: select SI2_TXD/SI2_RXD |
-
+2. Set SPMOD = 0 (UART mode 1):
    ```bash
    mw.l 0xf0800038 0x00000020
-   mw.l 0xf0800260 0x00216a08
-   mw.l 0xf080026C 0x19a00100
    ```
 3. Power on the host. Its serial output appears on SI2_TXD/SI2_RXD.
 
 ##### U-Boot test: host SP1 to SI1
 
 1. Turn **on** only strap 5 of SW_STRAP1_8, then press PORST_N. The BMC log now comes out on SI2_TXD/SI2_RXD.
-2. Set the registers:
-
-   | Command | Effect |
-   |---|---|
-   | `mw.l 0xf0800038 0x00000026` | GCR bits 0–2 = 6: UART mode 7 |
-   | `mw.l 0xf0800268 0x00000e00` | MFSEL3 bit 24 = 0: select SI1_TXD (GPIO63) and SI1_RXD (GPIO43) |
-   | `mw.l 0xf0800260 0x00216408` | MFSEL1 bit 10 = 1: select SI1_TXD/SI1_RXD |
-
+2. Set SPMOD = 6 (UART mode 7):
    ```bash
    mw.l 0xf0800038 0x00000026
-   mw.l 0xf0800268 0x00000e00
-   mw.l 0xf0800260 0x00216408
    ```
 3. Power on the host. Its serial output appears on SI1_TXD/SI1_RXD.
+
+Check the setting with `md.l 0xf0800038 1`: bits 2:0 are SPMOD.
+
+##### Linux: set SPMOD with mmio-mux
+
+To set SPMOD at every Linux boot instead of by hand in U-Boot, add an `mmio-mux` controller under `&gcr`. The
+`mmio-mux` driver (`drivers/mux/mmio.c`) gets the regmap from its parent `gcr` (a `syscon`). At probe it writes
+`idle-states` into the `mux-reg-masks` field.
+
+1. **DTS** (board DTS):
+   ```dts
+   &gcr {
+           serial_port_mux: uart-mux-controller {
+                   compatible = "mmio-mux";
+                   #mux-control-cells = <1>;
+                   mux-reg-masks = <0x38 0x07>;    /* SPSWC (GCR + 0x38), SPMOD = bits 2:0 */
+                   idle-states = <6>;              /* SPMOD 6 = UART mode 7 (host SP1 to SI1) */
+           };
+   };
+   ```
+   - `mux-reg-masks = <offset mask>`: the offset is from the `gcr` base (0xf0800000), so 0x38 is `SPSWC`.
+   - `idle-states`: the SPMOD value, 0–7. For example `<0>` is UART mode 1 (host SP1 to SI2) and `<6>` is UART
+     mode 7 (host SP1 to SI1). The driver writes only the masked bits, so the other `SPSWC` bits keep their value.
+   - Set strap 5 to match the mode, as in the table above.
+   - ⚠️ The kernel value overrides whatever U-Boot wrote, from the moment the mux driver probes.
+2. **Kernel config:**
+   ```
+   CONFIG_MULTIPLEXER=y
+   CONFIG_MUX_MMIO=y
+   ```
+   `CONFIG_MULTIPLEXER` has no prompt. Set it in the machine `.cfg` (as in
+   `meta-nuvoton-obmc/meta-evb-npcm845/recipes-kernel/linux/linux-nuvoton/evb-npcm845-stage.cfg`), or let another
+   driver select it.
+3. **Check** after boot:
+   ```sh
+   devmem 0xf0800038 32
+   dmesg | grep -i mux
+   ```
+   Bits 2:0 of `devmem 0xf0800038 32` are the `idle-states` value (`0x00000026` for `<6>`). `dmesg` shows no
+   `mmio-mux` errors; `failed to get regmap` means the node is not under `&gcr`.
+
+The mux framework has no sysfs interface, so Linux user space cannot change the mode through `mmio-mux`. To try
+another mode at run time, write the register directly (for example `devmem 0xf0800038 32 0x00000020` for SPMOD 0).
+To make the change permanent, change `idle-states` and rebuild the DTB.
 
 #### Baudrate Configuration
 
 The BMC console runs at **115200** by default. Supported rates: 9600, 14400, 19200, 38400, 57600, 115200, 230400,
 380400, 460800, 921600. The rate is set in the bootblock (IGPS), and U-Boot is told to keep it.
 
-1. **IGPS:** set `BAUD_RATE` in `meta-nuvoton/recipes-bsp/images/npcm8xx-bootloader/settings.json`, for example
-   57600:
+1. **IGPS:** set `BAUD_RATE` in `meta-nuvoton-obmc/meta-evb-npcm845/recipes-bsp/images/npcm8xx-bootloader/settings.json`, for example
+   57600 (keep the existing fields):
    ```json
    {
        "BootBlockAndHeader.xml": {
@@ -2466,7 +2589,7 @@ FIU clock = CLK4 / divider. With the default 1 GHz CPU clock, CLK4 is 250 MHz. `
 Do not exceed the flash's maximum clock for the read command it uses (see the flash datasheet). FIUX has no header
 field; it keeps its reset value.
 
-1. **Set the dividers** in `meta-nuvoton/recipes-bsp/images/npcm8xx-bootloader/settings.json`. Add them to every
+1. **Set the dividers** in `meta-nuvoton-obmc/meta-evb-npcm845/recipes-bsp/images/npcm8xx-bootloader/settings.json`. Add them to every
    header your build uses (`BootBlockAndHeader.xml` for a TIP image, `BootBlockAndHeader_no_tip.xml` for a no-TIP
    image), and keep the existing fields:
    ```json
@@ -2474,6 +2597,7 @@ field; it keeps its reset value.
        "BootBlockAndHeader.xml":
        {
            "MC_CONFIG": "0x04",
+           "NoECC_Region_0_End": "0x1000000",
            "FIU0_CLK_DIVIDER": "10",
            "FIU1_CLK_DIVIDER": "10",
            "FIU3_CLK_DIVIDER": "10"
@@ -3239,25 +3363,24 @@ systemctl start phosphor-pid-control
    | `0xf65d` | `0x9a2` | 1485 |
    | `0xf42a` | `0xbd5` | 1209 |
 
-### 1.10 Ethernet (GMAC) and NC-SI
+### 1.10 Ethernet (GMAC)
 
-The NPCM845 has four GMACs (`gmac0`–`gmac3`). Each one connects either to a PHY (SGMII, RGMII or RMII) or, over
-RMII, to a host NIC through **NC-SI** (Network Controller Sideband Interface), so the BMC shares the host's network
-port. There is no EMC (10/100 MAC) on NPCM845.
+The NPCM845 has four GMACs (`gmac0`–`gmac3`). Each one connects to a PHY (SGMII, RGMII or RMII), or over RMII to a
+host NIC through NC-SI (see [1.11 NC-SI](#111-nc-si)). There is no EMC (10/100 MAC) on NPCM845.
 
 | Port on the EVB | DTS node | Kernel config | Linux driver | Test |
 |---|---|---|---|---|
 | J_SGMII → `eth0` | `&gmac0` (`nuvoton,npcm-dwmac`, SGMII PCS) | `CONFIG_STMMAC_ETH`, `CONFIG_STMMAC_PLATFORM`, `CONFIG_DWMAC_GENERIC` | `drivers/net/ethernet/stmicro/stmmac/dwmac-generic.c` + `stmmac_platform.c` | [Quick check](#quick-check-ethernet), [SGMII test](#network-detailed-tests) |
 | J_RGMII → `eth1` | `&gmac1` (`snps,dwmac`, `rgmii-id`) | same | same driver | [Quick check](#quick-check-ethernet) |
-| J_EMC → `eth2`: RMII PHY, or NC-SI to a host NIC | `&gmac2` (`snps,dwmac`, `rmii`); PHY on GPIO MDIO `mdio0` (GPIO57/58), or `use-ncsi` | same; `CONFIG_MDIO_GPIO` for the PHY, `CONFIG_NET_NCSI` for NC-SI | same driver; `drivers/net/mdio/mdio-gpio.c`; `net/ncsi/` | [Quick check](#quick-check-ethernet), [NC-SI](#setup-ethernet-and-nc-si) |
+| J_EMC → `eth2` (RMII PHY) | `&gmac2` (`snps,dwmac`, `rmii`), PHY on GPIO MDIO `mdio0` (GPIO57/58) | same; `CONFIG_MDIO_GPIO` | same driver; `drivers/net/mdio/mdio-gpio.c` | [Quick check](#quick-check-ethernet) |
 | J_RMII → `eth3` | `&gmac3` (`snps,dwmac`, `rmii`), PHY on GPIO MDIO `mdio1` (GPIO91/92) | same as `eth2` | same as `eth2` | [Quick check](#quick-check-ethernet) |
 
-- **U-Boot:** `drivers/net/designware.c`; NC-SI in `drivers/net/phy/ncsi.c` (command `ncsi`).
+- **U-Boot:** `drivers/net/designware.c`.
 - `ethtool` is not in the image; read link state from `/sys/class/net/ethN/`.
 
-#### Setup: Ethernet and NC-SI
+#### Setup: Ethernet
 
-1. **DTS, with a PHY.** Set `phy-mode` to match the board wiring. For an RMII PHY managed over GPIO MDIO:
+1. **DTS.** Set `phy-mode` to match the board wiring. For an RMII PHY managed over GPIO MDIO:
    ```dts
    &gmac2 {
            phy-mode = "rmii";
@@ -3281,39 +3404,14 @@ port. There is no EMC (10/100 MAC) on NPCM845.
    };
    ```
    For RGMII use `phy-mode = "rgmii-id"`; for SGMII use `&gmac0`.
-2. **DTS, with NC-SI.** Replace the PHY with `use-ncsi`; the stmmac driver then skips the PHY and starts the NC-SI
-   stack. Remove `phy-handle` and the MDIO node:
-   ```dts
-   &gmac2 {
-           phy-mode = "rmii";
-           use-ncsi;
-           pinctrl-names = "default";
-           pinctrl-0 = <&r1_pins &r1oen_pins>;
-           status = "okay";
-   };
-   ```
-3. **Kernel config:**
+2. **Kernel config:**
    ```
    CONFIG_STMMAC_ETH=y
    CONFIG_STMMAC_PLATFORM=y
    CONFIG_DWMAC_GENERIC=y
    CONFIG_MDIO_GPIO=y
-   CONFIG_NET_NCSI=y
-   CONFIG_NCSI_OEM_CMD_GET_MAC=y
    ```
-   `CONFIG_NET_NCSI` is needed only for NC-SI. `CONFIG_NCSI_OEM_CMD_GET_MAC` (read the MAC address from the NIC)
-   depends on it. The EVB sets both in `evb-npcm845-stage.cfg`.
-4. **U-Boot config:** `CONFIG_ETH_DESIGNWARE=y`, the PHY driver (`CONFIG_PHY_BROADCOM=y`, …). For NC-SI, enable
-   `&gmac2` in the U-Boot DTS (it is already described with `phy-mode = "NC-SI"` and `use-ncsi`, but disabled), and
-   add the layer's `ncsi.cfg` (`CONFIG_PHY_NCSI=y`, `CONFIG_CMD_NCSI=y`) by uncommenting
-   `SRC_URI:append = " file://ncsi.cfg"` in `recipes-bsp/u-boot/u-boot-nuvoton_%.bbappend`.
-5. **Check NC-SI** with the host NIC connected to J_EMC and powered (standby power is enough):
-   ```bash
-   dmesg | grep -i ncsi
-   ip link show eth2
-   ```
-   PASS: `NCSI interface up`, and `eth2` gets an address from the host's network. In U-Boot, `ncsi` probes the NIC
-   and prints its packages and channels.
+3. **U-Boot config:** `CONFIG_ETH_DESIGNWARE=y`, the PHY driver (`CONFIG_PHY_BROADCOM=y`, …).
 
 <details><summary>Example: EVB DTS (<code>nuvoton-npcm845-evb.dts</code>)</summary>
 
@@ -3440,9 +3538,10 @@ Found phy_id=0x004061e4 addr=0x00 , eth3: eth@f0808000
 ```
 
 1. Connect a cable to the port under test.
-2. Set the MAC addresses and the active port:
+2. Set the MAC addresses and the active port (`eth@f0802000` = J_SGMII, `eth@f0804000` = J_RGMII,
+   `eth@f0808000` = J_RMII):
    ```bash
-   setenv ethact gmac2
+   setenv ethact eth@f0804000
    setenv ethaddr 00:00:F7:A0:00:FC
    setenv eth1addr 00:00:F7:A0:00:FD
    setenv eth2addr 00:00:F7:A0:00:FE
@@ -3510,7 +3609,54 @@ Bytes transferred = 33554432 (2000000 hex)
 
 </details>
 
-### 1.11 USB host
+### 1.11 NC-SI
+
+NC-SI (Network Controller Sideband Interface) lets the BMC share the host's network port: a GMAC connects over RMII
+to a host NIC instead of a PHY. On the EVB, NC-SI uses `&gmac2` on J_EMC (`eth2`).
+
+| Function | DTS node | Kernel config | Linux driver | Test |
+|---|---|---|---|---|
+| NC-SI to a host NIC (J_EMC → `eth2`) | `&gmac2` (`snps,dwmac`, `rmii`, `use-ncsi`) | `CONFIG_NET_NCSI`, `CONFIG_NCSI_OEM_CMD_GET_MAC` | `net/ncsi/` + the stmmac driver ([1.10](#110-ethernet-gmac)) | [Quick check](#quick-check-nc-si) |
+
+- **U-Boot:** `drivers/net/phy/ncsi.c` (command `ncsi`).
+
+#### Setup: NC-SI
+
+1. **DTS.** Use `use-ncsi` instead of a PHY; the stmmac driver then skips the PHY and starts the NC-SI stack. Remove
+   `phy-handle` and the MDIO node of this GMAC:
+   ```dts
+   &gmac2 {
+           phy-mode = "rmii";
+           use-ncsi;
+           pinctrl-names = "default";
+           pinctrl-0 = <&r1_pins &r1oen_pins>;
+           status = "okay";
+   };
+   ```
+2. **Kernel config:** the Ethernet options from [1.10](#110-ethernet-gmac), plus:
+   ```
+   CONFIG_NET_NCSI=y
+   CONFIG_NCSI_OEM_CMD_GET_MAC=y
+   ```
+   `CONFIG_NCSI_OEM_CMD_GET_MAC` (read the MAC address from the NIC) depends on `CONFIG_NET_NCSI`. The EVB sets both
+   in `evb-npcm845-stage.cfg`.
+3. **U-Boot config:** enable `&gmac2` in the U-Boot DTS (it is already described with `phy-mode = "NC-SI"` and
+   `use-ncsi`, but disabled), and add the layer's `ncsi.cfg` (`CONFIG_PHY_NCSI=y`, `CONFIG_CMD_NCSI=y`) by
+   uncommenting `SRC_URI:append = " file://ncsi.cfg"` in `recipes-bsp/u-boot/u-boot-nuvoton_%.bbappend`.
+
+#### Quick check: NC-SI
+
+**HW setup:** a host NIC with NC-SI connected to J_EMC and powered (standby power is enough).
+
+```bash
+dmesg | grep -i ncsi
+ip link show eth2
+```
+
+PASS: `NCSI interface up`, and `eth2` gets an address from the host's network. In U-Boot, `ncsi` probes the NIC and
+prints its packages and channels.
+
+### 1.12 USB host
 
 The NPCM845 has two USB 2.0 host controllers, each an EHCI (high speed) with an OHCI (full and low speed). On the
 EVB, `ehci1`/`ohci1` drive the J_USB2_HOST port (Type A).
@@ -3586,7 +3732,7 @@ speed (OHCI only).
 - No enumeration → no VBUS on the port, or `ehci1` disabled.
 - Only 12 Mb/s → EHCI is not bound.
 
-### 1.12 USB device (UDC)
+### 1.13 USB device (UDC)
 
 The NPCM845 has ten USB device controllers (UDC0–9). OpenBMC uses them for Virtual Media, USB network and USB serial
 gadgets. On the EVB they reach three ports:
@@ -3701,7 +3847,7 @@ ums 0 mmc 0
 ```
 The PC offers to format the new drive; format it as FAT32 to continue with the eMMC test.
 
-### 1.13 Watchdog (WDT)
+### 1.14 Watchdog (WDT)
 
 The NPCM845 has three BMC watchdog timers (`watchdog0`–`watchdog2`). Linux opens one as `/dev/watchdog0` and systemd
 pets it; U-Boot can use another during boot. The reset controller also provides software resets (SWRST1–3) and a
@@ -3839,7 +3985,7 @@ pcie: pcie@e1000000 {
 ```
 Kernel config: `CONFIG_RESET_NPCM=y`.
 
-### 1.14 eMMC
+### 1.15 eMMC
 
 The NPCM845 has one eMMC controller with an 8-bit bus. The EVB has an 8 GB eMMC on it, which the image
 exports to the host as a USB drive.
@@ -3940,7 +4086,7 @@ With a dead or missing eMMC only the first line appears, and there is no `mmcblk
    md.l 0x12000000
    ```
 
-### 1.15 PECI
+### 1.16 PECI
 
 PECI is the single-wire bus the BMC uses to read CPU and DIMM temperatures from the host. The EVB has a J_PECI
 header for a PECI client.
@@ -4037,7 +4183,7 @@ PECI 3.1 raw commands to client address 0x30. The values depend on the client de
 
 A wrong client address (for example 0x34) returns `ERROR 3: command failed`.
 
-### 1.16 eSPI / LPC (KCS, BIOS POST snoop)
+### 1.17 eSPI / LPC (KCS, BIOS POST snoop)
 
 The host connects to the BMC over eSPI or LPC (on the EVB, through the **J_eSPI** header). Through this interface
 the BMC provides KCS (in-band IPMI), BIOS POST code capture (port 0x80), and the eSPI slave channels: PLTRST_N,
@@ -4345,7 +4491,7 @@ The three writes set up the port 0x80 capture. Power on the host, then read the 
 md.b 0xf000704a 1
 ```
 
-### 1.17 JTAG Master (JTM)
+### 1.18 JTAG Master (JTM)
 
 The NPCM845 has two JTAG masters (JTM1, JTM2). They drive JTAG devices such as a CPLD; `loadsvf` plays SVF files
 through `/dev/jtagN`. On the EVB, JTM1 reaches the J_JTAGM header or the onboard CPLD.
@@ -4449,7 +4595,7 @@ loading time is 0 ms
    ```
    After programming, the three LEDs near SW1 turn on.
 
-### 1.18 RNG / TRNG
+### 1.19 RNG / TRNG
 
 The NPCM845 has a hardware random number generator, exposed as `/dev/hwrng`. A second RNG inside the TIP can be
 used instead.
@@ -4522,21 +4668,18 @@ the input.
 rng
 ```
 
-### 1.19 Crypto (AES / SHA) and OTP
+### 1.20 Crypto (AES / SHA)
 
-The NPCM845 has AES and SHA hardware engines and an OTP (fuse) array. U-Boot uses the engines at boot (FIT image
-hashing). Linux uses them through the kernel crypto API once their nodes are enabled. OTP has no Linux driver.
+The NPCM845 has AES and SHA hardware engines. U-Boot uses them at boot (FIT image hashing). Linux uses them through
+the kernel crypto API once their nodes are enabled.
 
 | Function | DTS node | Kernel config | Linux driver | Test |
 |---|---|---|---|---|
 | AES | `&aes` (`nuvoton,npcm845-aes`) | `CONFIG_CRYPTO_DEV_NPCM`, `CONFIG_CRYPTO_DEV_NPCM_AES` | `drivers/crypto/npcm/npcm_aes.c` | [AES](#aes-detailed-tests) |
 | SHA | `&sha` (`nuvoton,npcm845-sha`) | `CONFIG_CRYPTO_DEV_NPCM`, `CONFIG_CRYPTO_DEV_NPCM_SHA` | `drivers/crypto/npcm/npcm_sha.c` | [SHA](#sha-detailed-tests) |
-| OTP | `fuse` (`nuvoton,npcm845-fuse`) | — | ❌ none (`CONFIG_NPCM750_OTP` matches only `nuvoton,npcm750-otp`) | [OTP](#otp-detailed-tests) (U-Boot) |
 
-- **U-Boot:** `drivers/crypto/nuvoton/npcm_aes.c`, `drivers/crypto/nuvoton/npcm_sha.c`, `drivers/misc/npcm_otp.c`
-  (commands `aes_otp`, `hash`, `fuse`). U-Boot's OTP node is `nuvoton,npcm845-otp` in
-  `arch/arm/dts/nuvoton-npcm8xx-u-boot.dtsi`.
-- ⚠️ Never run `fuse prog` on a shared EVB: OTP writes are permanent.
+- **U-Boot:** `drivers/crypto/nuvoton/npcm_aes.c`, `drivers/crypto/nuvoton/npcm_sha.c` (commands `aes_otp`, `hash`).
+  `aes_otp` uses a key stored in the OTP ([1.21 OTP](#121-otp)).
 
 #### Setup: Crypto
 
@@ -4558,7 +4701,7 @@ hashing). Linux uses them through the kernel crypto API once their nodes are ena
    CONFIG_CRYPTO_TEST=m
    ```
 3. **U-Boot config:** `CONFIG_NPCM_AES=y` (selects `CONFIG_NPCM_OTP`), `CONFIG_NPCM_SHA=y`, `CONFIG_SHA_HW_ACCEL=y`,
-   `CONFIG_CMD_AES=y`, `CONFIG_CMD_HASH=y`, `CONFIG_CMD_FUSE=y`.
+   `CONFIG_CMD_AES=y`, `CONFIG_CMD_HASH=y`.
 
 <details><summary>SoC DTS: <code>nuvoton-common-npcm8xx.dtsi</code></summary>
 
@@ -4582,7 +4725,7 @@ sha:sha@f085a000 {
 ```
 </details>
 
-#### Quick check: Crypto and OTP
+#### Quick check: Crypto
 
 **HW setup:** none. AES/SHA need the DTS change above.
 
@@ -4595,7 +4738,6 @@ insmod ./tcrypt.ko mode=500 2>&1 | head -5     # AES (ECB/CBC)
 insmod ./tcrypt.ko mode=403 2>&1 | head -5     # SHA-1 (404 SHA-256, 405 SHA-384, 406 SHA-512)
 dmesg | grep -E 'testing speed of async'
 ```
-OTP is read from U-Boot: `fuse read 0 0 64`.
 
 Reference output **[EVB capture]** (the driver name in each header shows the hardware engine is used):
 ```
@@ -4609,8 +4751,7 @@ By default, `/proc/crypto` has only software drivers such as `aes-generic` and `
 still uses the engines: its boot log prints `AES: NPCM AES module bind OK`, `SHA: NPCM SHA module bind OK` and
 `Verifying Hash Integrity ... sha256 using BMC HW accelerator`.
 
-**PASS:** with the nodes enabled, `/proc/crypto` lists the Nuvoton drivers and `tcrypt` runs without failures;
-`fuse read` in U-Boot returns words without an error.
+**PASS:** with the nodes enabled, `/proc/crypto` lists the Nuvoton drivers and `tcrypt` runs without failures.
 **Debug:**
 - Nothing in `/proc/crypto` → the nodes are still disabled.
 - `tcrypt` self-test failures → report them with `dmesg`.
@@ -4788,16 +4929,47 @@ tcrypt: test 21 ( 8192 byte blocks, 8192 bytes per update,   1 updates):  50190 
 hash sha256 600040 10
 ```
 
-#### OTP: detailed tests
+### 1.21 OTP
 
-##### U-Boot test
+The NPCM845 has an OTP (fuse) array for keys and settings, for example the secure-boot public keys and the AES key used
+by `aes_otp`. Linux has no driver for it; read it from U-Boot.
 
-Read 64 words of OTP bank 0:
+| Function | DTS node | Kernel config | Linux driver | Test |
+|---|---|---|---|---|
+| OTP | `fuse` (`nuvoton,npcm845-fuse`) | — | ❌ none (`CONFIG_NPCM750_OTP` matches only `nuvoton,npcm750-otp`) | [Quick check](#quick-check-otp) (U-Boot) |
+
+- **U-Boot:** `drivers/misc/npcm_otp.c` (command `fuse`). U-Boot's OTP node is `nuvoton,npcm845-otp` in
+  `arch/arm/dts/nuvoton-npcm8xx-u-boot.dtsi`.
+- ⚠️ Never run `fuse prog` on a shared EVB: OTP writes are permanent.
+
+#### Setup: OTP
+
+1. **DTS:** nothing to set. U-Boot's OTP node comes from `nuvoton-npcm8xx-u-boot.dtsi`.
+2. **U-Boot config:** `CONFIG_NPCM_OTP=y` (also selected by `CONFIG_NPCM_AES`), `CONFIG_CMD_FUSE=y`.
+
+#### Quick check: OTP
+
+**HW setup:** none. Run in U-Boot; read the first 64 bytes of OTP bank 0:
 ```bash
 fuse read 0 0 64
 ```
+- Arguments: `fuse read <bank> <offset> [count]`. On NPCM8xx there is only bank 0 (8192 bytes), and with
+  `CONFIG_NPCM_OTP` the offset and count are in **bytes**. Numbers without `0x` are decimal.
+- The output prints 16 bytes per line, each line starting with `Byte <offset>:`.
 
-### 1.20 Thermal (TMPS)
+Reference output **[EVB capture]** (the values depend on what is fused into each chip):
+```
+Reading bank 0:
+
+Byte 0x0000: 00 00 98 04 00 00 98 04 00 00 98 04 00 00 00 00
+Byte 0x0010: 00 00 20 3e 00 00 20 3e 00 00 20 3e 00 00 00 55
+Byte 0x0020: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+Byte 0x0030: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+```
+
+**PASS:** `fuse read` prints 64 bytes without an error.
+
+### 1.22 Thermal (TMPS)
 
 The NPCM845 temperature sensor module (TMPS) has two internal sensors. With thermal zones in the DTS they appear as
 `thermal_zone0` and `thermal_zone1`.
@@ -4879,7 +5051,7 @@ cat /sys/class/thermal/thermal_zone0/temp
 cat /sys/class/thermal/thermal_zone1/temp
 ```
 
-### 1.21 VGA / KVM (VCD, ECE)
+### 1.23 VGA / KVM (VCD, ECE)
 
 The BMC is the host's graphics device over PCIe. The VCD captures the host screen and the ECE compresses it for KVM
 (`obmc-ikvm`, Web UI). The EVB also has a VGA output port.
@@ -4994,7 +5166,7 @@ PointerEventInterval: 30
 | 1280 × 1024 | 40 | 17 |
 | 1600 × 1200 | 21 | 11 |
 
-### 1.22 PCIe Root Complex
+### 1.24 PCIe Root Complex
 
 The BMC's PCIe root complex controls PCIe devices attached to it (on the EVB, the J_PCIE_RC header).
 
@@ -5099,7 +5271,7 @@ card is not seated, or the reset (GPIO120) is held.
    ```
    Expected output: a value such as `0x171BDE9B`.
 
-### 1.23 Memory ECC (EDAC) and DDR test
+### 1.25 Memory ECC (EDAC) and DDR test
 
 The DDR memory controller can correct single-bit errors and detect double-bit errors (ECC). The EDAC driver reports
 them, but only when ECC is enabled in the bootblock.
@@ -5119,13 +5291,14 @@ them, but only when ECC is enabled in the bootblock.
 
 1. **Bootblock: turn on ECC.** ECC is bit 0 (`0x01`) of `MC_CONFIG` in the bootblock header (see the
    [`MC_CONFIG` table](#bootblock-ddr-debug-sweeps)). Without it the driver prints `ECC is not enabled` and does not
-   load. Set it in `meta-nuvoton/recipes-bsp/images/npcm8xx-bootloader/settings.json`. On the EVB, `0x04` (2133, no
+   load. Set it in `meta-nuvoton-obmc/meta-evb-npcm845/recipes-bsp/images/npcm8xx-bootloader/settings.json`. On the EVB, `0x04` (2133, no
    ECC) becomes `0x05`:
    ```json
    {
        "BootBlockAndHeader.xml":
        {
-           "MC_CONFIG": "0x05"
+           "MC_CONFIG": "0x05",
+           "NoECC_Region_0_End": "0x1000000"
        },
        "key_setting_edit_me.json":
        {
@@ -5255,7 +5428,7 @@ board).
 **Debug:** `Mem error @ 0x…: found …, expected …` → note the failing bits. The same bits failing at many addresses
 point to a data line or a DDR timing problem: run the [DDR debug sweeps](#bootblock-ddr-debug-sweeps).
 
-##### Bootblock: DDR debug sweeps
+#### Bootblock: DDR debug sweeps
 
 At power-on the bootblock trains the DDR. For signal-integrity work it can also sweep each delay and voltage setting
 and print the pass window ("eye") of every setting on the serial console. Three bootblock header fields control this:
@@ -5290,7 +5463,7 @@ Add `0x10` and `0x20` to your current value and keep the other bits. On the EVB,
 | 7 (`0x80`) | Input DQS |
 
 1. **Set the fields** in the `BootBlockAndHeader.xml` section of
-   `meta-nuvoton/recipes-bsp/images/npcm8xx-bootloader/settings.json`:
+   `meta-nuvoton-obmc/meta-evb-npcm845/recipes-bsp/images/npcm8xx-bootloader/settings.json`:
    - `MC_CONFIG` `0x34`: bits 4 and 5 on (EVB value `0x04`, plus `0x10` debug sweeps and `0x20` training log).
    - `SWEEP_DEBUG` `0x9E`: bits 1, 2, 3, 4 and 7 on (`0x02` ADRCTL + `0x04` TRIM_2 lane 0 + `0x08` TRIM_2 lane 1 +
      `0x10` BMC VREF + `0x80` input DQS).
@@ -5299,7 +5472,8 @@ Add `0x10` and `0x20` to your current value and keep the other bits. On the EVB,
        "BootBlockAndHeader.xml":
        {
            "MC_CONFIG": "0x34",
-           "SWEEP_DEBUG": "0x9E"
+           "SWEEP_DEBUG": "0x9E",
+           "NoECC_Region_0_End": "0x1000000"
        },
        "key_setting_edit_me.json":
        {
@@ -5310,6 +5484,9 @@ Add `0x10` and `0x20` to your current value and keep the other bits. On the EVB,
        }
    }
    ```
+   Edit the machine layer's file. Its bbappend puts it ahead of
+   `meta-nuvoton/recipes-bsp/images/npcm8xx-bootloader/settings.json`, so changes to the `meta-nuvoton` copy have
+   no effect on this machine.
    For a no-TIP image, add the same two fields to the `BootBlockAndHeader_no_tip.xml` section.
    The field definitions are in
    [BootBlockAndHeader_A1_EB.xml](https://github.com/Nuvoton-Israel/igps-npcm8xx/blob/main/py_scripts/ImageGeneration/references/BootBlockAndHeader_A1_EB.xml).
@@ -5318,15 +5495,31 @@ Add `0x10` and `0x20` to your current value and keep the other bits. On the EVB,
    bitbake -c cleansstate npcm8xx-bootloader
    bitbake obmc-phosphor-image
    ```
-3. **Capture the serial console** from power-on into a log file (the output is long). The bootblock prints
-   `Debug Sweeps` for bit 4 of `MC_CONFIG`, then `Memory SI Tests` for the `SWEEP_DEBUG` sweeps, then the MC and PHY
-   registers. Send the log to Nuvoton for analysis.
+   Check that the values reached the image. The IGPS step logs each field it changes:
+   ```bash
+   grep -E "MC_CONFIG|SWEEP_DEBUG" tmp/work/*/npcm8xx-bootloader/*/temp/log.do_configure
+   ```
+   ```text
+   replacing MC_CONFIG value 0x05 to 0x34
+   replacing SWEEP_DEBUG value 0x00 to 0x9E
+   ```
+   In the bootloader image, the bootblock header starts at `COMBO1_OFFSET` (`0x200000`), so the two fields are
+   at `0x200134` and `0x20014D`:
+   ```bash
+   xxd -s 0x200134 -l 1 tmp/deploy/images/evb-npcm845-stage/u-boot.bin.merged
+   xxd -s 0x20014d -l 1 tmp/deploy/images/evb-npcm845-stage/u-boot.bin.merged
+   ```
+   To update only the bootloader on a running BMC, write `u-boot.bin.merged` to the `u-boot` MTD partition
+   (`flashcp -v u-boot.bin.merged /dev/mtd1`) and power-cycle the board.
+3. **Capture the serial console** into a log file, from power-on to the U-Boot prompt. The log is long (several
+   hundred kilobytes); use a terminal that writes everything to a file. Send the whole log to your Nuvoton BMC FAE
+   for analysis.
 4. **Restore** `MC_CONFIG` and set `SWEEP_DEBUG` back to `0x00` when you are done.
 
 ⚠️ Sweeps run during DDR training, so boot takes much longer. The bootblock disables the watchdog while debug sweeps
 run. Do not ship an image with sweeps enabled.
 
-### 1.24 PCIe VDM
+### 1.26 PCIe VDM
 
 The BMC has its own PCIe device on the host side. **VDM** carries PCIe Vendor Defined Messages between the host
 and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
@@ -5337,8 +5530,8 @@ and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
 | VDMX driver and MCTP over PCIe VDM (Linux 6.1/6.6 only) | `&vdma` | `CONFIG_NPCM_VDM`, `CONFIG_MCTP_TRANSPORT_PCIE_VDM` | `drivers/misc/npcm-vdm.c`, `drivers/net/mctp/mctp-vdm.c` (layer patches, see below) | — |
 
 - **U-Boot:** no driver.
-- **In-tree driver:** registers the character device `vdm` with ioctls for the user-space MCTP stack. It does not
-  create `/dev/vdm`; create the node with `mknod` (see the quick check). An optional `memory-region` in `&vdma`
+- **In-tree driver:** registers the character device `vdm` with ioctls for the user-space MCTP stack. On the EVB image
+  `/dev/vdm` is already there; if it is missing, create it with `mknod` (see the quick check). An optional `memory-region` in `&vdma`
   gives it a reserved DMA buffer; otherwise it uses the default DMA pool.
 - **VDMX and MCTP over PCIe VDM:** `meta-nuvoton-obmc/meta-common/recipes-kernel/linux/linux-nuvoton/` has
   `2222-driver-misc-add-nuvoton-vdmx-vdma-driver.patch` (VDMX driver, `/dev/vdm`),
@@ -5360,7 +5553,7 @@ and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
    ```
    CONFIG_NPCM_VDM=y
    ```
-3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#121-vga--kvm-vcd-ece)).
+3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#123-vga--kvm-vcd-ece)).
 
 #### Quick check: VDM
 
@@ -5368,7 +5561,7 @@ and the BMC; the user-space MCTP stack uses it for MCTP over PCIe.
 
 ```bash
 grep vdm /proc/devices
-mknod /dev/vdm c $(awk '$2=="vdm"{print $1}' /proc/devices) 0
+[ -e /dev/vdm ] || mknod /dev/vdm c $(awk '$2=="vdm"{print $1}' /proc/devices) 0
 ls -l /dev/vdm
 ```
 
@@ -5376,7 +5569,7 @@ ls -l /dev/vdm
 MCTP tool that sends VDM messages to the BMC.
 **Debug:** no `vdm` → `&vdma` is disabled or `CONFIG_NPCM_VDM` is off (`dmesg | grep -i vdm`).
 
-### 1.25 PCI mailbox
+### 1.27 PCI mailbox
 
 The **PCI mailbox** is a shared memory window (0x3F00 bytes) that the host sees through the BMC's PCIe device, with
 doorbells in both directions. NPCM845 has two: `&pcimbox1` and `&pcimbox2`.
@@ -5403,7 +5596,7 @@ doorbells in both directions. NPCM845 has two: `&pcimbox1` and `&pcimbox2`.
    ```
    CONFIG_NPCM_PCI_MBOX=y
    ```
-3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#121-vga--kvm-vcd-ece)).
+3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#123-vga--kvm-vcd-ece)).
 
 #### Quick check: PCI mailbox
 
@@ -5419,11 +5612,11 @@ BMC's PCIe BAR. For the other direction, run `dd if=/dev/npcm7xx-pci-mbox0 bs=16
 it returns after the host writes the window and rings the BMC doorbell.
 **Debug:** no mailbox device → `&pcimbox1` is disabled or `CONFIG_NPCM_PCI_MBOX` is off (`dmesg | grep -i mbox`).
 
-### 1.26 PCIe MMBI
+### 1.28 PCIe MMBI
 
 **PCIe MMBI** runs the MMBI (Memory Mapped BMC Interface) protocol on the PCI mailbox hardware: the mailbox
 window becomes the MMBI ring buffers, and the mailbox doorbell becomes the MMBI interrupt. The eSPI version of MMBI
-is in [1.16](#116-espi--lpc-kcs-bios-post-snoop).
+is in [1.17](#117-espi--lpc-kcs-bios-post-snoop).
 
 | Function | DTS node | Kernel config | Linux driver | Test |
 |---|---|---|---|---|
@@ -5431,7 +5624,7 @@ is in [1.16](#116-espi--lpc-kcs-bios-post-snoop).
 
 - **U-Boot:** no driver.
 - **Same hardware as the PCI mailbox:** the MMBI driver takes over a mailbox. Disable the matching `&pcimbox1` /
-  `&pcimbox2` node; [1.25 PCI mailbox](#125-pci-mailbox) and MMBI cannot use the same mailbox at the same time.
+  `&pcimbox2` node; [1.27 PCI mailbox](#127-pci-mailbox) and MMBI cannot use the same mailbox at the same time.
 - **DTS:** the SoC dtsi has no MMBI node; write your own (see [Setup](#setup-pcie-mmbi)). Properties:
 
   | Property | Required | Meaning |
@@ -5488,7 +5681,7 @@ is in [1.16](#116-espi--lpc-kcs-bios-post-snoop).
    ```
    CONFIG_NPCM_PCI_MMBI=y
    ```
-3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#121-vga--kvm-vcd-ece)).
+3. **Host:** the host must see the BMC's PCIe device (the EVB in a host PCIe slot, as for [VGA / KVM](#123-vga--kvm-vcd-ece)).
 
 #### Quick check: PCIe MMBI
 
@@ -5597,7 +5790,7 @@ $ curl -k -u root:0penBmc https://<bmc>/redfish/v1/Chassis/EVB_ARBEL_NUVOTON/Sen
   ],
   "Members@odata.count": 17,
 $ curl -k -u root:0penBmc https://<bmc>/redfish/v1/Managers/bmc/EthernetInterfaces
-  ...  eth0, eth1, eth2, eth3  ...  "Members@odata.count": 4,
+  ...  ecm0, eth0, eth1, eth2, eth3, rndis0  ...  "Members@odata.count": 6,      (ecm0 / rndis0: USB gadget networks)
 ```
 
 **IPMI (`ipmitool`)** — out-of-band over LAN (`phosphor-ipmi-net`), in-band over KCS from the host:
@@ -5609,17 +5802,18 @@ ipmitool -I lanplus -H <bmc> -U root -P 0penBmc -C 17 fru print
 ipmitool -I open mc info              # on the host, through /dev/ipmi-kcs1
 ```
 
-Reference output (`sdr list` row format; in this capture every reading is 0, so the thresholds mark them `cr`.
-On a working EVB the ADC, fan and temperature rows must read real values with status `ok`):
+Reference output (`sdr elist` on the default `arbel-evb-entity` image, no fans connected, so the fan rows read
+0 RPM with status `lcr`):
 ```
-Pwm_1            | 99.96 unspecifi   | ok
+Pwm_1            | 00h | ok  |  0.1 | 99.96 unspecifi
 ...
-Fan1             | 0 RPM             | cr
+Fan1             | 04h | lcr | 29.1 | 0 RPM
 ...
-EVB_Temp         | 0 degrees C       | cr
-ADC1             | 0 Volts           | cr
+EVB_Temp         | 08h | ok  |  0.1 | 31 degrees C
+ADC1             | 09h | unc | 23.1 | 1.26 Volts
+ADC2             | 0Ah | ok  | 23.2 | 1.31 Volts
 ...
-ADC8             | 0 Volts           | cr
+ADC8             | 10h | ok  | 23.8 | 1.24 Volts
 ```
 
 **PASS:** each sensor you verified in section 1 appears on D-Bus with a value, the same reading appears under Redfish
@@ -5648,6 +5842,7 @@ Use this layer as the template. Your layer needs its own version of each file be
 | Layer registration | `meta-nuvoton-obmc/meta-evb-npcm845/conf/layer.conf`, `conf/templates/default/bblayers.conf.sample`, `local.conf.sample` |
 | Device tree and kernel options | Patches and `.cfg` fragments listed in `meta-nuvoton-obmc/meta-evb-npcm845/recipes-kernel/linux/linux-nuvoton_6.12.bbappend` |
 | Sensors, fans, FRU | `meta-nuvoton-obmc/meta-evb-npcm845/recipes-phosphor/configuration/entity-manager/nuvoton_npcm8xx_evb.json` |
+| LED groups (identify, heartbeat) | `meta-nuvoton-obmc/meta-evb-npcm845/recipes-phosphor/leds/phosphor-led-manager/led-group-config.json` (LED names must match the DTS `leds` labels) |
 | Power control GPIOs | `meta-nuvoton/meta-evb-npcm845/recipes-x86/chassis/x86-power-control/power-config-host0.json` (names must match the DTS `gpio-line-names`) |
 | Host console | `meta-nuvoton-obmc/meta-evb-npcm845/recipes-phosphor/console/obmc-console/server.ttyS*.conf` |
 | BIOS POST codes | `SNOOP_DEVICE` in `meta-nuvoton-obmc/meta-evb-npcm845/recipes-phosphor/host/phosphor-host-postd_%.bbappend` |
@@ -5663,12 +5858,12 @@ sysfs node present) and the OpenBMC side (D-Bus, Redfish, IPMI).
 |---|------|-----------|-------|
 | 1 | Console UART | Boot log and login prompt | [§1.5](#15-uart--serial) |
 | 2 | Boot flash | Kernel and rootfs boot from your flash layout | [§1.6](#16-spi--fiu-flash) |
-| 3 | Network (PHY or NC-SI) | Ping, SSH, Web UI | [§1.10](#110-ethernet-gmac-and-nc-si) |
+| 3 | Network (PHY or NC-SI) | Ping, SSH, Web UI | [§1.10](#110-ethernet-gmac), [§1.11](#111-nc-si) |
 | 4 | I2C / I3C devices | Every device in your list answers | [§1.3](#13-i2c--smbus), [§1.4](#14-i3c) |
-| 5 | Sensors: ADC, temperature, fans | Plausible values in sysfs, then in Redfish | [§1.8](#18-adc), [§1.9](#19-pwm--fan-tach), [§1.20](#120-thermal-tmps) |
+| 5 | Sensors: ADC, temperature, fans | Plausible values in sysfs, then in Redfish | [§1.8](#18-adc), [§1.9](#19-pwm--fan-tach), [§1.22](#122-thermal-tmps) |
 | 6 | GPIO / SGPIO, power control | `chassis power on/off` works | [§1.1](#11-gpio), [§1.2](#12-sgpio-serial-gpio--siox) |
-| 7 | Host interfaces: eSPI/LPC, KCS, POST codes, PECI | Host IPMI works, POST codes appear | [§1.16](#116-espi--lpc-kcs-bios-post-snoop), [§1.15](#115-peci) |
-| 8 | USB device, KVM | Host sees the BMC's USB devices and video | [§1.12](#112-usb-device-udc), [§1.21](#121-vga--kvm-vcd-ece) |
+| 7 | Host interfaces: eSPI/LPC, KCS, POST codes, PECI | Host IPMI works, POST codes appear | [§1.17](#117-espi--lpc-kcs-bios-post-snoop), [§1.16](#116-peci) |
+| 8 | USB device, KVM | Host sees the BMC's USB devices and video | [§1.13](#113-usb-device-udc), [§1.23](#123-vga--kvm-vcd-ece) |
 | 9 | Everything else | Spreadsheet row is Pass | [Module Index](#module-index) |
 
 ## 4. System-level check
@@ -5735,8 +5930,10 @@ $ DISTRO=arbel-evb-entity bitbake obmc-phosphor-image
 The build will generate the following images in `build/evb-npcm845-stage/tmp/deploy/images/evb-npcm845-stage/`:
 - `image-bmc` - Complete BMC firmware image (for MTD flash boot)
 - `image-u-boot` - U-Boot bootloader only
-- `image-emmc.gz` - eMMC boot image (compressed)
-- `bl31.bin` - ARM Trusted Firmware (ATF) binary
+- `trusted-firmware-a/bl31.bin` - ARM Trusted Firmware (ATF) binary
+
+For the [eMMC Boot](#emmc-boot) below, build with `DISTRO=arbel-evb-emmc` instead; that build makes
+`image-emmc.gz`.
 
 ### Build QEMU
 
@@ -5744,7 +5941,7 @@ Clone and build the Nuvoton QEMU fork with NPCM845 support:
 
 ```bash
 $ sudo apt install nettle-dev libusb-1.0-0-dev
-$ git clone git@github.com:Nuvoton-Israel/qemu.git
+$ git clone https://github.com/Nuvoton-Israel/qemu.git
 $ cd qemu
 $ ./configure --target-list=aarch64-softmmu --enable-nettle --disable-gnutls --enable-libusb
 $ make -j $(nproc)
