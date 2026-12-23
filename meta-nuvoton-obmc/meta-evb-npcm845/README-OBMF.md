@@ -250,8 +250,8 @@ DTS examples, not patches to copy as-is.
 ### 5.1 Where the DTS lives and how it is applied
 
 In this layer the OBMF topology lives in
-`recipes-kernel/linux/linux-nuvoton-612/nuvoton-npcm845-evb-obmf.dtso`. The
-`linux-nuvoton_6.12.bbappend` copies it into the kernel tree in
+`nuvoton-npcm845-evb-obmf.dtso` in the kernel patch folder
+(`recipes-kernel/linux/linux-nuvoton-<ver>/`). The kernel bbappend copies it into the kernel tree in
 `do_patch:append:df-obmf` and adds a Makefile rule that builds
 `nuvoton-npcm845-evb-obmf.dtb` from `nuvoton-npcm845-evb.dtb` plus the
 overlay. If your physical topology differs, edit that overlay. Describe

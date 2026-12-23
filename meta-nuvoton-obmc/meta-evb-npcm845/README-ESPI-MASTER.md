@@ -74,7 +74,7 @@ espi - espi master command
 
 1. **EVB A (master):** U-Boot with `CONFIG_CMD_ESPI=y` (above). Stay at the U-Boot prompt.
 2. **Device under test (slave):** a BMC whose eSPI slave is configured, for example a second NPCM845 EVB set up as in
-   the eSPI U-Boot test of the main README ([ESPI detailed tests](README.md#espi-detailed-tests): `&host_intf`
+   the eSPI U-Boot test of the main README ([ESPI detailed tests](README-PERIPHERALS.md#espi-detailed-tests): `&host_intf`
    `type = "espi"`, `channel-support = <0xf>`), or an EC. `espi autotest` expects the slave to run matching test
    firmware (see [2.4](#24-espi-autotest)).
 3. **Wiring:** connect the J_eSPI headers of the two boards signal-to-signal (CS, CLK, IO0–IO3, ALERT, RST) and
