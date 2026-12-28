@@ -1,0 +1,52 @@
+{
+    "entries": [
+        {
+            "attribute_type": "enum",
+            "attribute_name": "BootMode",
+            "possible_values": ["UEFI", "Legacy"],
+            "value_names": ["UEFI", "Legacy"],
+            "default_values": ["UEFI"],
+            "help_text": "Host firmware boot mode",
+            "display_name": "Boot Mode"
+        },
+        {
+            "attribute_type": "enum",
+            "attribute_name": "SecureBoot",
+            "possible_values": ["Enabled", "Disabled"],
+            "value_names": ["Enabled", "Disabled"],
+            "default_values": ["Disabled"],
+            "help_text": "UEFI secure boot",
+            "display_name": "Secure Boot"
+        },
+        {
+            "attribute_type": "enum",
+            "attribute_name": "PlatformType",
+            "possible_values": ["QemuTestbed", "Hardware"],
+            "value_names": ["QemuTestbed", "Hardware"],
+            "default_values": ["QemuTestbed"],
+            "read_only": true,
+            "help_text": "Read-only platform identifier",
+            "display_name": "Platform Type"
+        },
+        {
+            "attribute_type": "integer",
+            "attribute_name": "PowerOnDelay",
+            "lower_bound": 0,
+            "upper_bound": 300,
+            "scalar_increment": 1,
+            "default_value": 5,
+            "help_text": "Delay (s) before host power on",
+            "display_name": "Power On Delay"
+        },
+        {
+            "attribute_type": "string",
+            "attribute_name": "AssetTag",
+            "string_type": "ASCII",
+            "minimum_string_length": 0,
+            "maximum_string_length": 32,
+            "default_string": "PLDM-TESTBED",
+            "help_text": "System asset tag",
+            "display_name": "Asset Tag"
+        }
+    ]
+}
